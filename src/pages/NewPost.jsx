@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Snackbar,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+
+function NewPost({ currentUser }) {
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    const newPost = {
+      title,
+      body,
+      author: currentUser?.email || 'guest@example.com',
+      createdAt: new Date().toISOString(),
+    };
+
+    console.log(newPost);
+    setTitle('');
+    setBody('');
+    setSnackbarOpen(true);
+  };
+
+  return (
+    <>
+      <Box sx={{ display: 'flex', justifyContent: 'center', pt: { xs: 4, md: 7 } }}>
+        <Card
+          sx={{
+            width: '100%',
+            maxWidth: 720,
+            borderRadius: 3,
+            border: '1px solid #d9dee8',
+            boxShadow: '0 14px 35px rgba(15, 23, 42, 0.12)',
+          }}
+        >
+          <CardContent sx={{ p: { xs: 3, sm: 5 } }}>
+            <Typography
+              variant="h3"
+              component="h1"
+              align="center"
+              sx={{ mb: 5, fontWeight: 800, color: '#172033' }}
+            >
+              Create New Post
+            </Typography>
+            {!currentUser && (
+              <Alert severity="info" sx={{ mb: 3 }}>
+                You are creating this post as a guest mock user.
+              </Alert>
+            )}
+            <Stack component="form" spacing={3} onSubmit={handleSubmit}>
+              <Box>
+                <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Title</Typography>
+                <TextField
+                  placeholder="Enter post title..."
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  fullWidth
+                  required
+                />
+              </Box>
+              <Box>
+                <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Body</Typography>
+                <TextField
+                  placeholder="Write your post content here..."
+                  value={body}
+                  onChange={(event) => setBody(event.target.value)}
+                  fullWidth
+                  required
+                  multiline
+                  minRows={12}
+                />
+              </Box>
+              <Button
+                type="submit"
+                variant="contained"
+                size="large"
+                sx={{
+                  mt: 3,
+                  py: 1.5,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  bgcolor: '#6068b8',
+                  textTransform: 'none',
+                  '&:hover': { bgcolor: '#535ca9' },
+                }}
+              >
+                Publish
+              </Button>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Box>
+      <Snackbar
+        open={snackbarOpen}
+        autoHideDuration={2500}
+        onClose={() => setSnackbarOpen(false)}
+        message="Post published in the console"
+      />
+    </>
+  );
+}
+
+export default NewPost;

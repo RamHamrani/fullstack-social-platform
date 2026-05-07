@@ -1,0 +1,14 @@
+.page-shell {
+  min-height: calc(100vh - 64px);
+  padding: 40px 0 56px;
+  background:
+    linear-gradient(180deg, rgba(25, 118, 210, 0.08), rgba(25, 118, 210, 0) 240px),
+    #f5f7fb;
+}
+
+@media (max-width: 600px) {
+  .page-shell {
+    min-height: calc(100vh - 56px);
+    padding: 28px 0 40px;
+  }
+}
