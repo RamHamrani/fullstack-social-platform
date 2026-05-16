@@ -50,8 +50,8 @@ The app lets users sign up, log in, browse users, view posts, and create authent
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/RamHamrani/Project-4---FullStack.git
-cd Project-4---FullStack
+git clone https://github.com/RamHamrani/fullstack-social-platform.git
+cd fullstack-social-platform
 ```
 
 ### 2. Install frontend dependencies
@@ -132,7 +132,7 @@ This project is being cleaned up from a full-stack course assignment into a port
 - Add backend tests for auth and posts
 - Move frontend API base URL into an environment variable
 - Improve production deployment instructions
-- Rename the repository to `fullstack-social-platform`
+- Add deployment notes for a hosted demo
 
 ## License
 
