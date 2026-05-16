@@ -3,14 +3,57 @@ import { Box, Button, Card, CardContent, Link, Stack, TextField, Typography } fr
 import { useNavigate } from 'react-router-dom';
 
 function Signup() {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    console.log({ email, password, repeatPassword });
+    setError('');
+
+    if (!name.trim()) {
+      setError('Name is required.');
+      return;
+    }
+    if (!email.trim()) {
+      setError('Email is required.');
+      return;
+    }
+    if (!password) {
+      setError('Password is required.');
+      return;
+    }
+    if (password !== repeatPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('http://127.0.0.1:5000/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Signup failed');
+        return;
+      }
+
+      navigate('/login');
+    } catch {
+      setError('Unable to contact the server.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -32,6 +75,15 @@ function Signup() {
             Sign up for a new account
           </Typography>
           <Stack component="form" spacing={2.5} onSubmit={handleSubmit}>
+            <Box>
+              <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Name</Typography>
+              <TextField
+                placeholder="Your full name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                fullWidth
+              />
+            </Box>
             <Box>
               <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Email</Typography>
               <TextField
@@ -62,13 +114,19 @@ function Signup() {
                 fullWidth
               />
             </Box>
+            {error && (
+              <Typography color="error" variant="body2" sx={{ textAlign: 'center' }}>
+                {error}
+              </Typography>
+            )}
             <Button
               type="submit"
               variant="contained"
               size="large"
+              disabled={isLoading}
               sx={{ mt: 2, py: 1.4, fontWeight: 800, bgcolor: '#635ff2', textTransform: 'none' }}
             >
-              Sign Up
+              {isLoading ? 'Creating account…' : 'Sign Up'}
             </Button>
             <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ pt: 2 }}>
               Already have an account?

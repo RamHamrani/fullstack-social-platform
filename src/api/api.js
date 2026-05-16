@@ -1,44 +1,29 @@
-async function fetchDevToArticles() {
-  const pageNumbers = [1, 2, 3, 4, 5];
-  const responses = await Promise.all(
-    pageNumbers.map((page) =>
-      fetch(`https://dev.to/api/articles?username=&page=${page}&per_page=10`),
-    ),
-  );
+const API_BASE_URL = 'http://127.0.0.1:5000/api';
 
-  if (responses.some((response) => !response.ok)) {
-    throw new Error('Failed to fetch posts from Dev.to');
-  }
-
-  const articlePages = await Promise.all(responses.map((response) => response.json()));
-  return articlePages.flat();
-}
-
-function normalizeArticle(article) {
-  const username = article.user?.username || `devto-user-${article.id}`;
-  const userName = article.user?.name || 'Dev.to user';
-
+function normalizePost(post) {
   return {
-    id: article.id,
-    userId: username,
-    userName,
-    title: article.title,
-    email: `${userName} (@${username})`,
-    body: [
-      article.description || 'No description available.',
-      `Published: ${article.readable_publish_date || 'Unknown date'}`,
-      article.tag_list?.length ? `Tags: ${article.tag_list.join(', ')}` : '',
-      article.url ? `Read the full article on Dev.to: ${article.url}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n\n'),
+    id: post.id,
+    userId: post.author_id,
+    userName: post.author_name,
+    title: post.title,
+    email: post.author_email,
+    body: post.body,
   };
 }
 
-export async function fetchPosts() {
+export async function fetchPosts(userId) {
   try {
-    const articles = await fetchDevToArticles();
-    return articles.map(normalizeArticle);
+    const url = userId
+      ? `${API_BASE_URL}/users/${encodeURIComponent(userId)}/posts`
+      : `${API_BASE_URL}/posts`;
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch posts');
+    }
+
+    const posts = await response.json();
+    return posts.map(normalizePost);
   } catch (error) {
     console.error('Error fetching posts:', error);
     return [];
@@ -47,22 +32,13 @@ export async function fetchPosts() {
 
 export async function fetchUsers() {
   try {
-    const posts = await fetchPosts();
-    const usersByUsername = posts.reduce((users, post) => {
-      if (!users[post.userId]) {
-        users[post.userId] = {
-          id: post.userId,
-          name: post.userName,
-          email: post.email,
-          postsCount: 0,
-        };
-      }
+    const response = await fetch(`${API_BASE_URL}/users`);
 
-      users[post.userId].postsCount += 1;
-      return users;
-    }, {});
+    if (!response.ok) {
+      throw new Error('Failed to fetch users');
+    }
 
-    return Object.values(usersByUsername);
+    return response.json();
   } catch (error) {
     console.error('Error fetching users:', error);
     return [];

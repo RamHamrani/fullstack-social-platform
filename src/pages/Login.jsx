@@ -5,12 +5,47 @@ import { useNavigate } from 'react-router-dom';
 function Login({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    onLogin(email || 'student@example.com');
-    navigate('/');
+    setError('');
+
+    if (!email || !password) {
+      setError('Email and password are required.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const response = await fetch('http://127.0.0.1:5000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Login failed.');
+        return;
+      }
+
+      onLogin({
+        email: result.user.email,
+        name: result.user.name,
+        id: result.user.id,
+        sessionId: result.session_id,
+      });
+      navigate('/');
+    } catch {
+      setError('Unable to contact the server.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -52,13 +87,19 @@ function Login({ onLogin }) {
                 fullWidth
               />
             </Box>
+            {error && (
+              <Typography color="error" variant="body2" sx={{ textAlign: 'center' }}>
+                {error}
+              </Typography>
+            )}
             <Button
               type="submit"
               variant="contained"
               size="large"
+              disabled={isLoading}
               sx={{ py: 1.4, fontWeight: 800, bgcolor: '#635ff2', textTransform: 'none' }}
             >
-              Login
+              {isLoading ? 'Signing in…' : 'Login'}
             </Button>
             <Divider sx={{ color: 'text.secondary', fontSize: 13 }}>OR</Divider>
             <Button

@@ -15,21 +15,48 @@ function NewPost({ currentUser }) {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [isError, setIsError] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    setSnackbarMessage('');
+    setIsError(false);
 
-    const newPost = {
-      title,
-      body,
-      author: currentUser?.email || 'guest@example.com',
-      createdAt: new Date().toISOString(),
-    };
+    if (!currentUser?.sessionId) {
+      setSnackbarMessage('Please login before publishing a post.');
+      setIsError(true);
+      setSnackbarOpen(true);
+      return;
+    }
 
-    console.log(newPost);
-    setTitle('');
-    setBody('');
-    setSnackbarOpen(true);
+    try {
+      const response = await fetch('http://127.0.0.1:5000/api/posts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Session-ID': currentUser.sessionId,
+        },
+        body: JSON.stringify({ title, body }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setSnackbarMessage(result.error || 'Unable to publish post.');
+        setIsError(true);
+      } else {
+        setSnackbarMessage('Post published successfully.');
+        setIsError(false);
+        setTitle('');
+        setBody('');
+      }
+    } catch {
+      setSnackbarMessage('Unable to contact the server.');
+      setIsError(true);
+    } finally {
+      setSnackbarOpen(true);
+    }
   };
 
   return (
@@ -55,7 +82,7 @@ function NewPost({ currentUser }) {
             </Typography>
             {!currentUser && (
               <Alert severity="info" sx={{ mb: 3 }}>
-                You are creating this post as a guest mock user.
+                You must be logged in to publish a post.
               </Alert>
             )}
             <Stack component="form" spacing={3} onSubmit={handleSubmit}>
@@ -85,6 +112,7 @@ function NewPost({ currentUser }) {
                 type="submit"
                 variant="contained"
                 size="large"
+                disabled={!currentUser}
                 sx={{
                   mt: 3,
                   py: 1.5,
@@ -103,10 +131,14 @@ function NewPost({ currentUser }) {
       </Box>
       <Snackbar
         open={snackbarOpen}
-        autoHideDuration={2500}
+        autoHideDuration={3000}
         onClose={() => setSnackbarOpen(false)}
-        message="Post published in the console"
-      />
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity={isError ? 'error' : 'success'} onClose={() => setSnackbarOpen(false)}>
+          {snackbarMessage}
+        </Alert>
+      </Snackbar>
     </>
   );
 }

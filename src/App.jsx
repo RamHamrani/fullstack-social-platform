@@ -12,13 +12,35 @@ import UserPostsPage from './pages/UserPostsPage';
 import UsersPage from './pages/UsersPage';
 
 function App() {
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    const storedUser = localStorage.getItem('currentUser');
+    if (!storedUser) {
+      return null;
+    }
 
-  const handleLogin = (email) => {
-    setCurrentUser({ email });
+    try {
+      return JSON.parse(storedUser);
+    } catch {
+      localStorage.removeItem('currentUser');
+      return null;
+    }
+  });
+
+  const handleLogin = (user) => {
+    setCurrentUser(user);
+    localStorage.setItem('currentUser', JSON.stringify(user));
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (currentUser?.sessionId) {
+      await fetch('http://127.0.0.1:5000/api/logout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: currentUser.sessionId }),
+      });
+    }
+
+    localStorage.removeItem('currentUser');
     setCurrentUser(null);
   };
 

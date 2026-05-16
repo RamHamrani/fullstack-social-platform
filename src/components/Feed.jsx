@@ -17,10 +17,7 @@ function Feed({ userId }) {
       setError('');
       setVisibleCount(POSTS_PER_PAGE);
 
-      const fetchedPosts = await fetchPosts();
-      const nextPosts = userId
-        ? fetchedPosts.filter((post) => post.userId === userId)
-        : fetchedPosts;
+      const nextPosts = await fetchPosts(userId);
 
       if (nextPosts.length === 0) {
         setError('Could not load posts. Please try again later.');
