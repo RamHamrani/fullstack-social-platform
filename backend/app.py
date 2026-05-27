@@ -1,6 +1,7 @@
 """Main Flask API application."""
 
 import os
+from pathlib import Path
 from flask import Flask
 from flask_cors import CORS
 from dotenv import load_dotenv
@@ -8,7 +9,8 @@ from db import init_database
 from routes.posts import posts_bp
 from routes.users import users_bp
 
-load_dotenv()
+ROOT_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT_DIR / ".env")
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key")

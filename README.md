@@ -85,8 +85,7 @@ The backend creates the configured database and tables when it starts.
 Start the Flask API:
 
 ```bash
-cd backend
-python app.py
+npm run dev:api
 ```
 
 Start the React frontend in a second terminal:
@@ -94,6 +93,8 @@ Start the React frontend in a second terminal:
 ```bash
 npm run dev
 ```
+
+`npm run dev` starts only the React frontend. The Flask API must be running separately for the frontend to load users, posts, login, signup, and post creation.
 
 Open:
 
@@ -130,7 +131,6 @@ This project is being cleaned up from a full-stack course assignment into a port
 
 - Add screenshots and a short demo
 - Add backend tests for auth and posts
-- Move frontend API base URL into an environment variable
 - Improve production deployment instructions
 - Add deployment notes for a hosted demo
 

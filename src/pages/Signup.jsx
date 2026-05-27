@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Box, Button, Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../api/api';
 
 function Signup() {
   const [name, setName] = useState('');
@@ -35,7 +36,7 @@ function Signup() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://127.0.0.1:5000/api/signup', {
+      const response = await fetch(`${API_BASE_URL}/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),

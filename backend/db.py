@@ -1,13 +1,15 @@
 """Database connection, initialization, and seeding logic."""
 
 import os
+from pathlib import Path
 import bcrypt
 import mysql.connector
 import requests
 from dotenv import load_dotenv
 from mysql.connector import Error
 
-load_dotenv()
+ROOT_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT_DIR / ".env")
 
 DB_SETTINGS = {
     "host": os.getenv("DB_HOST", "localhost"),

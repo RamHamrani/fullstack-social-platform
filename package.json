@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:frontend": "vite",
+    "dev:api": "cd backend && venv\\Scripts\\python app.py",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Box, Container } from '@mui/material';
 import './App.css';
+import { API_BASE_URL } from './api/api';
 import TopBar from './components/TopBar';
 import About from './pages/About';
 import Home from './pages/Home';
@@ -33,7 +34,7 @@ function App() {
 
   const handleLogout = async () => {
     if (currentUser?.sessionId) {
-      await fetch('http://127.0.0.1:5000/api/logout', {
+      await fetch(`${API_BASE_URL}/logout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ session_id: currentUser.sessionId }),
