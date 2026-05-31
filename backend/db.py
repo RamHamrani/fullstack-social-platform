@@ -127,6 +127,11 @@ def init_database():
                 "ALTER TABLE users ADD COLUMN bio TEXT"
             )
 
+        if not _column_exists(cursor, "users", "profile_picture"):
+            cursor.execute(
+                "ALTER TABLE users ADD COLUMN profile_picture VARCHAR(512)"
+            )
+
         if not _column_exists(cursor, "users", "password"):
             cursor.execute(
                 "ALTER TABLE users ADD COLUMN password VARCHAR(255)"

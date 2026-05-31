@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from flask import Flask
+from flask import Flask, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 from db import init_database
@@ -12,6 +12,8 @@ from routes.users import users_bp
 ROOT_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT_DIR / ".env")
 
+UPLOADS_DIR = Path(__file__).resolve().parent / "uploads"
+
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "dev-secret-key")
 
@@ -19,6 +21,11 @@ CORS(app, origins=os.getenv("CORS_ORIGINS", "*").split(","))
 
 app.register_blueprint(posts_bp)
 app.register_blueprint(users_bp)
+
+
+@app.route("/uploads/avatars/<path:filename>")
+def serve_avatar(filename):
+    return send_from_directory(UPLOADS_DIR / "avatars", filename)
 
 
 @app.route("/")

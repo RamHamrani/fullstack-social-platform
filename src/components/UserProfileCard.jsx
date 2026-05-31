@@ -123,6 +123,7 @@ function UserProfileCard({
   onAchievementChange = () => {},
   onAddAchievement = () => {},
   onRemoveAchievement = () => {},
+  onAvatarChange = () => {},
 }) {
   const initials = (name || communityTag || 'A')
     .split(' ')
@@ -148,12 +149,46 @@ function UserProfileCard({
       <div className="profile-card">
         <div className="profile-header">
           <div className="profile-avatar-ring">
-            {profileImage ? (
-              <img src={profileImage} alt={name || communityTag || 'Profile avatar'} className="profile-avatar" />
-            ) : (
-              <div className="profile-avatar profile-avatar-placeholder">
-                <span>{initials}</span>
-              </div>
+            <div style={{ position: 'relative', width: 84, height: 84, borderRadius: '50%', overflow: 'hidden', flexShrink: 0 }}>
+              {profileImage ? (
+                <img src={profileImage} alt={name || communityTag || 'Profile avatar'} className="profile-avatar" />
+              ) : (
+                <div className="profile-avatar profile-avatar-placeholder">
+                  <span>{initials}</span>
+                </div>
+              )}
+              {isEditing && (
+                <label
+                  htmlFor="avatar-file-input"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: 'rgba(0,0,0,0.45)',
+                    cursor: 'pointer',
+                    color: '#fff',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.03em',
+                    textAlign: 'center',
+                    lineHeight: 1.3,
+                    userSelect: 'none',
+                  }}
+                >
+                  Change<br />photo
+                </label>
+              )}
+            </div>
+            {isEditing && (
+              <input
+                id="avatar-file-input"
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp"
+                style={{ display: 'none' }}
+                onChange={(e) => e.target.files?.[0] && onAvatarChange(e.target.files[0])}
+              />
             )}
           </div>
           <div className="profile-identity">

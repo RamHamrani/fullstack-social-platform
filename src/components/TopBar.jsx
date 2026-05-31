@@ -1,5 +1,6 @@
 import { AppBar, Avatar, Box, Button, Toolbar, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { getAvatarUrl } from '../api/api';
 
 function TopBar({ currentUser, onLogout }) {
   const navigate = useNavigate();
@@ -197,11 +198,7 @@ function TopBar({ currentUser, onLogout }) {
               </Typography>
               <Box sx={{ display: 'flex', justifyContent: 'center', my: 0.5 }}>
                 <Avatar
-                  src={
-                    currentUser?.avatar_seed
-                      ? `https://api.dicebear.com/8.x/${encodeURIComponent(currentUser.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(currentUser.avatar_seed)}`
-                      : ''
-                  }
+                  src={getAvatarUrl(currentUser)}
                   sx={{ width: 36, height: 36 }}
                 />
               </Box>

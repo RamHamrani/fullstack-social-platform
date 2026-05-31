@@ -1,11 +1,19 @@
 """Users API routes."""
 
+import os
+import uuid
+from pathlib import Path
 from flask import Blueprint, request, jsonify
 from mysql.connector import Error
 from db import open_connection
 import bcrypt
 import secrets
 import random
+
+UPLOADS_DIR = Path(__file__).resolve().parents[1] / "uploads" / "avatars"
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "webp"}
+MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5 MB
 
 users_bp = Blueprint('users', __name__, url_prefix='/api')
 
@@ -26,7 +34,7 @@ def get_user_from_session(session_id):
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
             """
-            SELECT u.id, u.name, u.email, u.avatar_seed, u.avatar_style, u.bio, u.community_tag
+            SELECT u.id, u.name, u.email, u.avatar_seed, u.avatar_style, u.bio, u.community_tag, u.profile_picture
             FROM sessions s
             JOIN users u ON s.user_id = u.id
             WHERE s.session_id = %s
@@ -97,6 +105,7 @@ def _build_user_payload(user):
         'email': user.get('email'),
         'avatar_seed': user.get('avatar_seed'),
         'avatar_style': user.get('avatar_style'),
+        'profile_picture': user.get('profile_picture') or None,
         'bio': user.get('bio') or '',
         'community_tag': user.get('community_tag') or '',
         'stats': _get_user_stats(user.get('id')),
@@ -180,7 +189,7 @@ def login():
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT id, name, email, password, avatar_seed, avatar_style, bio, community_tag FROM users WHERE email = %s",
+            "SELECT id, name, email, password, avatar_seed, avatar_style, bio, community_tag, profile_picture FROM users WHERE email = %s",
             (email,)
         )
 
@@ -517,6 +526,72 @@ def update_current_user():
             conn.close()
 
 
+@users_bp.route('/users/me/avatar', methods=['POST'])
+def upload_avatar():
+    session_id = request.headers.get('X-Session-ID')
+    current_user = get_user_from_session(session_id)
+
+    if not current_user:
+        return jsonify({"error": "Authentication required"}), 401
+
+    if 'avatar' not in request.files:
+        return _bad_request('No file provided')
+
+    file = request.files['avatar']
+    if not file.filename:
+        return _bad_request('No file selected')
+
+    ext = file.filename.rsplit('.', 1)[-1].lower() if '.' in file.filename else ''
+    if ext not in ALLOWED_EXTENSIONS:
+        return _bad_request('File type not allowed. Use JPG, PNG, GIF, or WebP.')
+
+    file.seek(0, os.SEEK_END)
+    size = file.tell()
+    file.seek(0)
+    if size > MAX_AVATAR_BYTES:
+        return _bad_request('File too large. Maximum size is 5 MB.')
+
+    filename = f"{current_user['id']}_{uuid.uuid4().hex}.{ext}"
+
+    # Remove old avatar file if present
+    old_picture = current_user.get('profile_picture')
+    if old_picture:
+        old_filename = old_picture.split('/')[-1]
+        old_path = UPLOADS_DIR / old_filename
+        if old_path.exists():
+            old_path.unlink()
+
+    save_path = UPLOADS_DIR / filename
+    file.save(str(save_path))
+
+    profile_picture = f"/uploads/avatars/{filename}"
+
+    conn = None
+    cursor = None
+
+    try:
+        conn = open_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE users SET profile_picture = %s WHERE id = %s",
+            (profile_picture, current_user['id'])
+        )
+        conn.commit()
+
+        updated_user = {**current_user, 'profile_picture': profile_picture}
+        return jsonify(updated_user)
+
+    except Error as err:
+        save_path.unlink(missing_ok=True)
+        return jsonify({"error": str(err)}), 500
+
+    finally:
+        if cursor:
+            cursor.close()
+        if conn and conn.is_connected():
+            conn.close()
+
+
 @users_bp.route('/users', methods=['GET'])
 def get_users():
     """Get all users with their post counts."""
@@ -535,10 +610,11 @@ def get_users():
                 u.email,
                 u.avatar_seed,
                 u.avatar_style,
+                u.profile_picture,
                 COUNT(p.id) AS postsCount
             FROM users u
             LEFT JOIN posts p ON p.author_id = u.id
-            GROUP BY u.id, u.name, u.email, u.avatar_seed, u.avatar_style
+            GROUP BY u.id, u.name, u.email, u.avatar_seed, u.avatar_style, u.profile_picture
             ORDER BY u.name ASC, u.email ASC
             """
         )
@@ -566,7 +642,7 @@ def get_user_by_email(email):
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT id, name, email, avatar_seed, avatar_style, bio, community_tag FROM users WHERE email = %s",
+            "SELECT id, name, email, avatar_seed, avatar_style, bio, community_tag, profile_picture FROM users WHERE email = %s",
             (email,)
         )
 
@@ -598,7 +674,7 @@ def get_user(user_id):
         cursor = conn.cursor(dictionary=True)
 
         cursor.execute(
-            "SELECT id, name, email, avatar_seed, avatar_style, bio, community_tag FROM users WHERE id = %s",
+            "SELECT id, name, email, avatar_seed, avatar_style, bio, community_tag, profile_picture FROM users WHERE id = %s",
             (user_id,)
         )
 

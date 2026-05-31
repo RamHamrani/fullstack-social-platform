@@ -1,0 +1,268 @@
+/* ─── Design tokens ──────────────────────────────────────────────────── */
+:root {
+  --pe-bg: #ffffff;
+  --pe-border: #d1d5db;
+  --pe-border-focus: #3b82f6;
+  --pe-shadow-focus: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  --pe-text: #111827;
+  --pe-placeholder: #9ca3af;
+
+  --pe-toolbar-bg: #f9fafb;
+  --pe-toolbar-border: #e5e7eb;
+  --pe-btn-color: #374151;
+  --pe-btn-hover-bg: #e5e7eb;
+  --pe-btn-active-bg: #dbeafe;
+  --pe-btn-active-color: #1d4ed8;
+  --pe-btn-active-border: #93c5fd;
+
+  --pe-counter: #6b7280;
+  --pe-counter-warning: #d97706;
+  --pe-counter-error: #dc2626;
+
+  --pe-submit-bg: #2563eb;
+  --pe-submit-color: #ffffff;
+  --pe-submit-hover-bg: #1d4ed8;
+  --pe-submit-disabled-bg: #93c5fd;
+  --pe-submit-disabled-color: #ffffff;
+
+  --pe-hashtag: #7c3aed;
+  --pe-link: #2563eb;
+
+  --pe-radius: 12px;
+  --pe-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --pe-bg: #1f2937;
+    --pe-border: #374151;
+    --pe-border-focus: #60a5fa;
+    --pe-shadow-focus: 0 0 0 3px rgba(96, 165, 250, 0.2);
+    --pe-text: #f3f4f6;
+    --pe-placeholder: #6b7280;
+
+    --pe-toolbar-bg: #111827;
+    --pe-toolbar-border: #374151;
+    --pe-btn-color: #d1d5db;
+    --pe-btn-hover-bg: #374151;
+    --pe-btn-active-bg: #1e3a8a;
+    --pe-btn-active-color: #93c5fd;
+    --pe-btn-active-border: #1d4ed8;
+
+    --pe-counter: #9ca3af;
+    --pe-counter-warning: #fbbf24;
+    --pe-counter-error: #f87171;
+
+    --pe-submit-bg: #3b82f6;
+    --pe-submit-hover-bg: #2563eb;
+    --pe-submit-disabled-bg: #1e3a8a;
+    --pe-submit-disabled-color: #93c5fd;
+
+    --pe-hashtag: #a78bfa;
+    --pe-link: #60a5fa;
+  }
+}
+
+/* ─── Wrapper ────────────────────────────────────────────────────────── */
+.pe-wrapper {
+  width: 100%;
+  font-family: var(--pe-font);
+}
+
+/* ─── Container (border + shadow) ───────────────────────────────────── */
+.pe-container {
+  border: 1.5px solid var(--pe-border);
+  border-radius: var(--pe-radius);
+  background: var(--pe-bg);
+  color: var(--pe-text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+  overflow: hidden;
+}
+
+.pe-container:focus-within {
+  border-color: var(--pe-border-focus);
+  box-shadow: var(--pe-shadow-focus);
+}
+
+/* ─── Toolbar ────────────────────────────────────────────────────────── */
+.pe-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--pe-toolbar-border);
+  background: var(--pe-toolbar-bg);
+}
+
+.pe-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pe-btn-color);
+  cursor: pointer;
+  font-family: var(--pe-font);
+  font-size: 14px;
+  line-height: 1;
+  transition: background 0.1s, border-color 0.1s, color 0.1s;
+  user-select: none;
+}
+
+.pe-toolbar-btn:hover {
+  background: var(--pe-btn-hover-bg);
+}
+
+.pe-toolbar-btn--active {
+  background: var(--pe-btn-active-bg);
+  border-color: var(--pe-btn-active-border);
+  color: var(--pe-btn-active-color);
+}
+
+.pe-toolbar-btn:focus-visible {
+  outline: 2px solid var(--pe-border-focus);
+  outline-offset: 1px;
+}
+
+.pe-toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--pe-toolbar-border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+/* ─── Editor body ────────────────────────────────────────────────────── */
+.pe-body {
+  position: relative;
+  min-height: 120px;
+}
+
+.pe-input {
+  min-height: 120px;
+  padding: 14px 16px;
+  outline: none;
+  font-family: var(--pe-font);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--pe-text);
+  caret-color: var(--pe-border-focus);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.pe-input p {
+  margin: 0 0 4px;
+}
+
+.pe-input p:last-child {
+  margin-bottom: 0;
+}
+
+/* ─── Placeholder ────────────────────────────────────────────────────── */
+.pe-placeholder {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  color: var(--pe-placeholder);
+  font-size: 15px;
+  line-height: 1.6;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ─── Footer ─────────────────────────────────────────────────────────── */
+.pe-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--pe-toolbar-border);
+  background: var(--pe-toolbar-bg);
+}
+
+/* ─── Character counter ──────────────────────────────────────────────── */
+.pe-counter {
+  font-size: 13px;
+  color: var(--pe-counter);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s;
+}
+
+.pe-counter--warning {
+  color: var(--pe-counter-warning);
+  font-weight: 600;
+}
+
+.pe-counter--error {
+  color: var(--pe-counter-error);
+  font-weight: 700;
+}
+
+/* ─── Submit button ──────────────────────────────────────────────────── */
+.pe-submit {
+  padding: 7px 20px;
+  border: none;
+  border-radius: 999px;
+  background: var(--pe-submit-bg);
+  color: var(--pe-submit-color);
+  font-family: var(--pe-font);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.pe-submit:hover:not(:disabled) {
+  background: var(--pe-submit-hover-bg);
+}
+
+.pe-submit:disabled {
+  background: var(--pe-submit-disabled-bg);
+  color: var(--pe-submit-disabled-color);
+  cursor: not-allowed;
+}
+
+.pe-submit:focus-visible {
+  outline: 2px solid var(--pe-border-focus);
+  outline-offset: 2px;
+}
+
+/* ─── Rich text theme classes (applied by Lexical) ───────────────────── */
+.pe-text--bold {
+  font-weight: 700;
+}
+
+.pe-text--italic {
+  font-style: italic;
+}
+
+.pe-text--underline {
+  text-decoration: underline;
+}
+
+.pe-text--strikethrough {
+  text-decoration: line-through;
+}
+
+.pe-text--underline-strikethrough {
+  text-decoration: underline line-through;
+}
+
+.pe-link {
+  color: var(--pe-link);
+  text-decoration: none;
+}
+
+.pe-link:hover {
+  text-decoration: underline;
+}
+
+.pe-hashtag {
+  color: var(--pe-hashtag);
+  font-weight: 600;
+}

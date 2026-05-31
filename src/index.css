@@ -101,6 +101,7 @@ select {
   letter-spacing: 0.02em;
 }
 
+.profile-bio {
   white-space: pre-line;
 }
 

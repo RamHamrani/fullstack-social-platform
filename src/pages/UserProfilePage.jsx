@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Box, Button, CircularProgress, Typography, Alert, Stack, Divider } from '@mui/material';
 import UserProfileCard from '../components/UserProfileCard';
 import Feed from '../components/Feed';
-import { fetchUser, fetchFollowing, followUser, unfollowUser } from '../api/api';
+import { fetchUser, fetchFollowing, followUser, unfollowUser, getAvatarUrl } from '../api/api';
 
 function UserProfilePage({ currentUser, onUserUpdate }) {
   const { userId } = useParams();
@@ -111,9 +111,7 @@ function UserProfilePage({ currentUser, onUserUpdate }) {
     name: profileUser.name || '',
     communityTag: profileUser.community_tag || `@${profileUser.email.split('@')[0]}`,
     bio: profileUser.bio || '',
-    profileImage: profileUser.avatar_seed
-      ? `https://api.dicebear.com/8.x/${encodeURIComponent(profileUser.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(profileUser.avatar_seed)}`
-      : '',
+    profileImage: getAvatarUrl(profileUser),
     stats: profileUser.stats || { posts: '-', followers: '-', following: '-' },
     achievements: [],
   };

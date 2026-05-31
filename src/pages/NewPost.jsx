@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Alert,
   Box,
-  Button,
   Card,
   CardContent,
   Snackbar,
@@ -10,17 +9,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import PostEditor from '../components/PostEditor/index';
 import { API_BASE_URL } from '../api/api';
 
 function NewPost({ currentUser }) {
   const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [isError, setIsError] = useState(false);
 
-  const handleSubmit = async (event) => {
-    event.preventDefault();
+  const handlePublish = async (content) => {
     setSnackbarMessage('');
     setIsError(false);
 
@@ -38,7 +36,7 @@ function NewPost({ currentUser }) {
           'Content-Type': 'application/json',
           'X-Session-ID': currentUser.sessionId,
         },
-        body: JSON.stringify({ title, body }),
+        body: JSON.stringify({ title, body: content }),
       });
 
       const result = await response.json();
@@ -50,9 +48,9 @@ function NewPost({ currentUser }) {
         setSnackbarMessage('Post published successfully.');
         setIsError(false);
         setTitle('');
-        setBody('');
       }
-    } catch {
+    } catch (err) {
+      console.error(err);
       setSnackbarMessage('Unable to contact the server.');
       setIsError(true);
     } finally {
@@ -86,7 +84,7 @@ function NewPost({ currentUser }) {
                 You must be logged in to publish a post.
               </Alert>
             )}
-            <Stack component="form" spacing={3} onSubmit={handleSubmit}>
+            <Stack spacing={3}>
               <Box>
                 <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Title</Typography>
                 <TextField
@@ -99,33 +97,9 @@ function NewPost({ currentUser }) {
               </Box>
               <Box>
                 <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Body</Typography>
-                <TextField
-                  placeholder="Write your post content here..."
-                  value={body}
-                  onChange={(event) => setBody(event.target.value)}
-                  fullWidth
-                  required
-                  multiline
-                  minRows={12}
-                />
+                <PostEditor onSubmit={handlePublish} />
               </Box>
-              <Button
-                type="submit"
-                variant="contained"
-                size="large"
-                disabled={!currentUser}
-                sx={{
-                  mt: 3,
-                  py: 1.5,
-                  fontSize: 18,
-                  fontWeight: 800,
-                  bgcolor: '#6068b8',
-                  textTransform: 'none',
-                  '&:hover': { bgcolor: '#535ca9' },
-                }}
-              >
-                Publish
-              </Button>
+              
             </Stack>
           </CardContent>
         </Card>

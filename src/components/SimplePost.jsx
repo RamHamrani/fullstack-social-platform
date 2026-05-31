@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Avatar, Button, Card, CardContent, Typography, Box } from '@mui/material';
+import { getAvatarUrl } from '../api/api';
 
 function getTimeAgo(timestamp) {
   if (!timestamp) {
@@ -50,11 +51,7 @@ function SimplePost({ post }) {
       <CardContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
           <Avatar
-            src={
-              post?.avatar_seed
-                ? `https://api.dicebear.com/8.x/${encodeURIComponent(post.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(post.avatar_seed)}`
-                : ''
-            }
+            src={getAvatarUrl(post)}
             alt={post.userName || post.email}
           />
           <Box>

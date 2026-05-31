@@ -1,5 +1,6 @@
 import { Avatar, Button, TableCell, TableRow, Typography, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { getAvatarUrl } from '../api/api';
 
 function User({ user, postsCount, currentUser, isFollowing, onToggleFollow }) {
   const navigate = useNavigate();
@@ -14,11 +15,7 @@ function User({ user, postsCount, currentUser, isFollowing, onToggleFollow }) {
       <TableCell onClick={handleUserClick} sx={{ cursor: 'pointer' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Avatar
-            src={
-              user?.avatar_seed
-                ? `https://api.dicebear.com/8.x/${encodeURIComponent(user.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(user.avatar_seed)}`
-                : ''
-            }
+            src={getAvatarUrl(user)}
             alt={user.name || user.email}
             sx={{ cursor: 'pointer' }}
           />

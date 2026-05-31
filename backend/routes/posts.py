@@ -68,7 +68,7 @@ def get_all_posts():
             limit = 20
 
         query = """
-            SELECT 
+            SELECT
                 p.id,
                 p.title,
                 p.body,
@@ -77,6 +77,7 @@ def get_all_posts():
                 u.email AS author_email,
                 u.avatar_seed,
                 u.avatar_style,
+                u.profile_picture,
                 p.created_at
             FROM posts p
             JOIN users u ON p.author_id = u.id
@@ -195,7 +196,7 @@ def get_user_posts(user_id):
 
         cursor.execute(
             """
-            SELECT 
+            SELECT
                 p.id,
                 p.title,
                 p.body,
@@ -204,6 +205,7 @@ def get_user_posts(user_id):
                 u.email AS author_email,
                 u.avatar_seed,
                 u.avatar_style,
+                u.profile_picture,
                 p.created_at
             FROM posts p
             JOIN users u ON p.author_id = u.id

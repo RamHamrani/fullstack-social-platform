@@ -1,4 +1,13 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
+export const BACKEND_BASE_URL = API_BASE_URL.replace(/\/api$/, '');
+
+export function getAvatarUrl(user) {
+  if (user?.profile_picture) return `${BACKEND_BASE_URL}${user.profile_picture}`;
+  if (user?.avatar_seed) {
+    return `https://api.dicebear.com/8.x/${encodeURIComponent(user.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(user.avatar_seed)}`;
+  }
+  return '';
+}
 
 function normalizePost(post) {
   return {
@@ -9,6 +18,7 @@ function normalizePost(post) {
     email: post.author_email,
     avatar_seed: post.avatar_seed,
     avatar_style: post.avatar_style,
+    profile_picture: post.profile_picture || null,
     body: post.body,
     createdAt: post.created_at || post.createdAt || null,
   };
@@ -133,6 +143,24 @@ export async function updateUserProfile(sessionId, updates) {
     console.error('Error updating profile:', error);
     throw error;
   }
+}
+
+export async function uploadAvatar(sessionId, file) {
+  const formData = new FormData();
+  formData.append('avatar', file);
+
+  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
+    method: 'POST',
+    headers: { 'X-Session-ID': sessionId },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.error || 'Failed to upload avatar');
+  }
+
+  return response.json();
 }
 
 export async function fetchUsers() {

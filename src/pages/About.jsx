@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Box, Button, Card, CardContent, Typography } from '@mui/material';
 import UserProfileCard from '../components/UserProfileCard';
-import { updateUserProfile } from '../api/api';
+import { updateUserProfile, uploadAvatar, BACKEND_BASE_URL, getAvatarUrl } from '../api/api';
 
 function About({ currentUser, onUserUpdate }) {
   const [profileData, setProfileData] = useState({
@@ -24,10 +24,7 @@ function About({ currentUser, onUserUpdate }) {
         currentUser?.community_tag ||
         (currentUser?.email ? `@${currentUser.email.split('@')[0]}` : ''),
       bio: currentUser?.bio || '',
-      profileImage:
-        currentUser?.avatar_seed
-          ? `https://api.dicebear.com/8.x/${encodeURIComponent(currentUser.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(currentUser.avatar_seed)}`
-          : '',
+      profileImage: getAvatarUrl(currentUser),
       stats: {
         posts: currentUser?.stats?.posts ?? '-',
         followers: currentUser?.stats?.followers ?? '-',
@@ -74,6 +71,28 @@ function About({ currentUser, onUserUpdate }) {
       ...prev,
       achievements: prev.achievements.filter((_, idx) => idx !== index),
     }));
+  };
+
+  const handleAvatarChange = async (file) => {
+    if (!currentUser || !sessionId) return;
+
+    setSaveState({ saving: true, error: '', success: '' });
+
+    try {
+      const updated = await uploadAvatar(sessionId, file);
+      const mergedUser = { ...currentUser, profile_picture: updated.profile_picture };
+      onUserUpdate(mergedUser);
+      localStorage.setItem('currentUser', JSON.stringify(mergedUser));
+      setProfileData((prev) => ({
+        ...prev,
+        profileImage: updated.profile_picture
+          ? `${BACKEND_BASE_URL}${updated.profile_picture}`
+          : prev.profileImage,
+      }));
+      setSaveState({ saving: false, error: '', success: 'Photo updated.' });
+    } catch (error) {
+      setSaveState({ saving: false, error: error?.message || 'Unable to upload photo.', success: '' });
+    }
   };
 
   const handleSave = async () => {
@@ -200,6 +219,7 @@ function About({ currentUser, onUserUpdate }) {
           onAchievementChange={handleAchievementChange}
           onAddAchievement={handleAddAchievement}
           onRemoveAchievement={handleRemoveAchievement}
+          onAvatarChange={handleAvatarChange}
         />
       </Box>
     </Box>
