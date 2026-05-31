@@ -40,6 +40,8 @@ function Login({ onLogin }) {
         name: result.user.name,
         id: result.user.id,
         sessionId: result.session_id,
+        avatar_seed: result.user.avatar_seed,
+        avatar_style: result.user.avatar_style,
       });
       navigate('/');
     } catch {

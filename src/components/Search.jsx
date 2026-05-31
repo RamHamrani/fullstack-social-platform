@@ -4,7 +4,7 @@ function Search({ value, onChange }) {
   return (
     <TextField
       fullWidth
-      label="Search users by email"
+      label="Search users by email or name"
       value={value}
       onChange={(event) => onChange(event.target.value)}
       sx={{ mb: 3, bgcolor: 'background.paper' }}

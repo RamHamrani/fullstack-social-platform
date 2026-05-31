@@ -7,15 +7,20 @@ function normalizePost(post) {
     userName: post.author_name,
     title: post.title,
     email: post.author_email,
+    avatar_seed: post.avatar_seed,
+    avatar_style: post.avatar_style,
     body: post.body,
+    createdAt: post.created_at || post.createdAt || null,
   };
 }
 
-export async function fetchPosts(userId) {
+export async function fetchPosts(userId, page = 1, limit = 10) {
   try {
-    const url = userId
+    const offset = (Math.max(page, 1) - 1) * limit;
+    const baseUrl = userId
       ? `${API_BASE_URL}/users/${encodeURIComponent(userId)}/posts`
       : `${API_BASE_URL}/posts`;
+    const url = `${baseUrl}?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
     const response = await fetch(url);
 
     if (!response.ok) {
@@ -27,6 +32,106 @@ export async function fetchPosts(userId) {
   } catch (error) {
     console.error('Error fetching posts:', error);
     return [];
+  }
+}
+
+export async function followUser(sessionId, followedId) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/follow`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Session-ID': sessionId,
+      },
+      body: JSON.stringify({ followed_id: followedId }),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => null);
+      const message = errorBody?.error || 'Failed to follow user';
+      throw new Error(message);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error following user:', error);
+    throw error;
+  }
+}
+
+export async function unfollowUser(sessionId, followedId) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/unfollow`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Session-ID': sessionId,
+      },
+      body: JSON.stringify({ followed_id: followedId }),
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.json().catch(() => null);
+      const message = errorBody?.error || 'Failed to unfollow user';
+      throw new Error(message);
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error unfollowing user:', error);
+    throw error;
+  }
+}
+
+export async function fetchFollowing(userId) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/following`);
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch following list');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching following list:', error);
+    return [];
+  }
+}
+
+export async function fetchUser(userId) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`);
+
+    if (!response.ok) {
+      throw new Error('Failed to fetch user');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching user:', error);
+    return null;
+  }
+}
+
+export async function updateUserProfile(sessionId, updates) {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/me`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Session-ID': sessionId,
+      },
+      body: JSON.stringify(updates),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to update profile');
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    throw error;
   }
 }
 

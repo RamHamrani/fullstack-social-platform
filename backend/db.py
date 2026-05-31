@@ -7,6 +7,8 @@ import mysql.connector
 import requests
 from dotenv import load_dotenv
 from mysql.connector import Error
+import secrets
+import random
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT_DIR / ".env")
@@ -104,6 +106,27 @@ def init_database():
             """
         )
 
+        # Ensure avatar columns exist for persistent DiceBear avatars
+        if not _column_exists(cursor, "users", "avatar_seed"):
+            cursor.execute(
+                "ALTER TABLE users ADD COLUMN avatar_seed VARCHAR(255)"
+            )
+
+        if not _column_exists(cursor, "users", "avatar_style"):
+            cursor.execute(
+                "ALTER TABLE users ADD COLUMN avatar_style VARCHAR(64)"
+            )
+
+        if not _column_exists(cursor, "users", "community_tag"):
+            cursor.execute(
+                "ALTER TABLE users ADD COLUMN community_tag VARCHAR(255)"
+            )
+
+        if not _column_exists(cursor, "users", "bio"):
+            cursor.execute(
+                "ALTER TABLE users ADD COLUMN bio TEXT"
+            )
+
         if not _column_exists(cursor, "users", "password"):
             cursor.execute(
                 "ALTER TABLE users ADD COLUMN password VARCHAR(255)"
@@ -131,6 +154,20 @@ def init_database():
                 CONSTRAINT fk_posts_author
                     FOREIGN KEY (author_id) REFERENCES users(id)
                     ON DELETE CASCADE
+            )
+            """
+        )
+
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS follows (
+                follower_id INT NOT NULL,
+                followed_id INT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (follower_id, followed_id),
+                FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+                FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE
+                CHECK (follower_id != followed_id)
             )
             """
         )
@@ -164,6 +201,57 @@ def init_database():
 
         conn.commit()
         print("Database tables initialized successfully.")
+
+        # Backfill avatar_seed and avatar_style for existing users without them
+        try:
+            cursor.execute("SELECT id FROM users WHERE avatar_seed IS NULL OR avatar_seed = ''")
+            rows = cursor.fetchall()
+            if rows:
+                styles = ["identicon", "initials", "bottts", "pixel-art", "avataaars", "jdenticon", "adventurer"]
+                for (user_id,) in rows:
+                    seed = secrets.token_hex(8)
+                    style = random.choice(styles)
+                    cursor.execute(
+                        "UPDATE users SET avatar_seed = %s, avatar_style = %s WHERE id = %s",
+                        (seed, style, user_id)
+                    )
+                conn.commit()
+                print(f"Backfilled avatar for {len(rows)} users.")
+        except Error:
+            # non-critical; continue
+            pass
+
+        # Backfill profile template fields for users who are missing them
+        try:
+            cursor.execute(
+                "SELECT id, email, community_tag, bio FROM users WHERE community_tag IS NULL OR community_tag = '' OR bio IS NULL"
+            )
+            rows = cursor.fetchall()
+            if rows:
+                for user_id, email, community_tag, bio in rows:
+                    updates = []
+                    values = []
+
+                    if not community_tag:
+                        default_tag = f"@{email.split('@')[0]}" if email else ''
+                        updates.append("community_tag = %s")
+                        values.append(default_tag)
+
+                    if bio is None:
+                        updates.append("bio = %s")
+                        values.append('')
+
+                    if updates:
+                        values.append(user_id)
+                        cursor.execute(
+                            f"UPDATE users SET {', '.join(updates)} WHERE id = %s",
+                            tuple(values)
+                        )
+                conn.commit()
+                print(f"Backfilled profile template for {len(rows)} users.")
+        except Error:
+            # non-critical; continue
+            pass
     except Error as err:
         print(f"Database initialization error: {err}")
     finally:
@@ -182,13 +270,18 @@ def seed_database():
         users = requests.get("https://jsonplaceholder.typicode.com/users", timeout=15).json()
 
         for api_user in users:
+            # assign a random avatar seed and style for each seeded user
+            styles = ["identicon", "initials", "bottts", "pixel-art", "avataaars", "jdenticon", "adventurer"]
+            avatar_seed = secrets.token_hex(8)
+            avatar_style = random.choice(styles)
+
             cursor.execute(
                 """
-                INSERT INTO users (name, email, password)
-                VALUES (%s, %s, %s)
+                INSERT INTO users (name, email, password, avatar_seed, avatar_style)
+                VALUES (%s, %s, %s, %s, %s)
                 ON DUPLICATE KEY UPDATE name = VALUES(name)
                 """,
-                (api_user["name"], api_user["email"], seed_password)
+                (api_user["name"], api_user["email"], seed_password, avatar_seed, avatar_style)
             )
 
             cursor.execute(

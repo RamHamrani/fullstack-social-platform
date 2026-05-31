@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Grid } from '@mui/material';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Box, CircularProgress, Grid, Typography } from '@mui/material';
 import { fetchPosts } from '../api/api';
 import SimplePost from './SimplePost';
 
@@ -7,35 +7,77 @@ const POSTS_PER_PAGE = 10;
 
 function Feed({ userId }) {
   const [posts, setPosts] = useState([]);
-  const [visibleCount, setVisibleCount] = useState(POSTS_PER_PAGE);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState('');
+  const sentinelRef = useRef(null);
+
+  const loadPage = useCallback(
+    async (nextPage, replace = false) => {
+      try {
+        if (nextPage === 1) {
+          setLoading(true);
+          setError('');
+        } else {
+          setLoadingMore(true);
+        }
+
+        const nextPosts = await fetchPosts(userId, nextPage, POSTS_PER_PAGE);
+
+        if (replace) {
+          setPosts(nextPosts);
+        } else {
+          setPosts((prev) => [...prev, ...nextPosts]);
+        }
+
+        setHasMore(nextPosts.length === POSTS_PER_PAGE);
+      } catch {
+        setError('Could not load posts. Please try again later.');
+      } finally {
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    },
+    [userId],
+  );
 
   useEffect(() => {
-    async function loadPosts() {
-      setLoading(true);
-      setError('');
-      setVisibleCount(POSTS_PER_PAGE);
+    setPosts([]);
+    setPage(1);
+    setHasMore(true);
+    setError('');
+    loadPage(1, true);
+  }, [userId, loadPage]);
 
-      const nextPosts = await fetchPosts(userId);
+  useEffect(() => {
+    if (page === 1) return;
+    loadPage(page);
+  }, [page, loadPage]);
 
-      if (nextPosts.length === 0) {
-        setError('Could not load posts. Please try again later.');
-      }
+  useEffect(() => {
+    if (loading || loadingMore || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setPage((currentPage) => currentPage + 1);
+        }
+      },
+      { rootMargin: '240px' },
+    );
 
-      setPosts(nextPosts);
-      setLoading(false);
+    const sentinel = sentinelRef.current;
+    if (sentinel) {
+      observer.observe(sentinel);
     }
 
-    loadPosts();
-  }, [userId]);
-
-  const visiblePosts = posts.slice(0, visibleCount);
-  const hasMorePosts = visibleCount < posts.length;
+    return () => observer.disconnect();
+  }, [loading, loadingMore, hasMore]);
 
   return (
     <Box>
-      {loading && (
+      {loading && posts.length === 0 && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
           <CircularProgress />
         </Box>
@@ -47,26 +89,29 @@ function Feed({ userId }) {
         </Alert>
       )}
 
-      {!loading && (
+      {!loading && posts.length === 0 && !error && (
+        <Box sx={{ py: 8, textAlign: 'center' }}>
+          <Typography variant="h6" color="text.secondary">
+            No posts found.
+          </Typography>
+        </Box>
+      )}
+
+      {posts.length > 0 && (
         <>
           <Grid container spacing={3}>
-            {visiblePosts.map((post) => (
+            {posts.map((post) => (
               <Grid key={post.id} size={{ xs: 12, md: 6 }}>
                 <SimplePost post={post} />
               </Grid>
             ))}
           </Grid>
 
-          {hasMorePosts && (
-            <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-              <Button
-                variant="contained"
-                size="large"
-                onClick={() => setVisibleCount((currentCount) => currentCount + POSTS_PER_PAGE)}
-                sx={{ px: 4, textTransform: 'none' }}
-              >
-                Load More
-              </Button>
+          <Box ref={sentinelRef} sx={{ height: 1, mt: 2 }} />
+
+          {(loadingMore || hasMore) && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              {loadingMore ? <CircularProgress size={28} /> : <Typography color="text.secondary">Scroll to load more...</Typography>}
             </Box>
           )}
         </>

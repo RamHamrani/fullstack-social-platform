@@ -5,6 +5,8 @@ import { API_BASE_URL } from '../api/api';
 
 function Signup() {
   const [name, setName] = useState('');
+  const [communityTag, setCommunityTag] = useState('');
+  const [bio, setBio] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [repeatPassword, setRepeatPassword] = useState('');
@@ -39,7 +41,13 @@ function Signup() {
       const response = await fetch(`${API_BASE_URL}/signup`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
+        body: JSON.stringify({
+          name,
+          community_tag: communityTag,
+          bio,
+          email,
+          password,
+        }),
       });
 
       const result = await response.json();
@@ -83,6 +91,26 @@ function Signup() {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 fullWidth
+              />
+            </Box>
+            <Box>
+              <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Community handle</Typography>
+              <TextField
+                placeholder="@yourhandle"
+                value={communityTag}
+                onChange={(event) => setCommunityTag(event.target.value)}
+                fullWidth
+              />
+            </Box>
+            <Box>
+              <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Bio</Typography>
+              <TextField
+                placeholder="Tell people who you are"
+                value={bio}
+                onChange={(event) => setBio(event.target.value)}
+                fullWidth
+                multiline
+                minRows={3}
               />
             </Box>
             <Box>

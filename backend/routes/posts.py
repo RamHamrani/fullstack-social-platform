@@ -1,5 +1,6 @@
 """Posts API routes."""
 
+import datetime
 from flask import Blueprint, request, jsonify
 from mysql.connector import Error
 from db import open_connection
@@ -59,6 +60,13 @@ def get_all_posts():
         conn = open_connection()
         cursor = conn.cursor(dictionary=True)
 
+        offset = request.args.get('offset', default=0, type=int) or 0
+        limit = request.args.get('limit', default=20, type=int) or 20
+        if offset < 0:
+            offset = 0
+        if limit <= 0 or limit > 100:
+            limit = 20
+
         query = """
             SELECT 
                 p.id,
@@ -66,14 +74,22 @@ def get_all_posts():
                 p.body,
                 p.author_id,
                 u.name AS author_name,
-                u.email AS author_email
+                u.email AS author_email,
+                u.avatar_seed,
+                u.avatar_style,
+                p.created_at
             FROM posts p
             JOIN users u ON p.author_id = u.id
             ORDER BY p.created_at DESC, p.id DESC
+            LIMIT %s OFFSET %s
         """
 
-        cursor.execute(query)
-        return jsonify(cursor.fetchall())
+        cursor.execute(query, (limit, offset))
+        posts = cursor.fetchall()
+        for post in posts:
+            if isinstance(post.get('created_at'), datetime.datetime):
+                post['created_at'] = post['created_at'].isoformat()
+        return jsonify(posts)
 
     except Error as err:
         return jsonify({"error": str(err)}), 500
@@ -120,6 +136,14 @@ def create_post():
         conn.commit()
         post_id = cursor.lastrowid
 
+        cursor.execute(
+            "SELECT created_at FROM posts WHERE id = %s",
+            (post_id,)
+        )
+        created_at = cursor.fetchone()[0]
+        if isinstance(created_at, datetime.datetime):
+            created_at = created_at.isoformat()
+
         return jsonify({
             "id": post_id,
             "title": title,
@@ -127,6 +151,9 @@ def create_post():
             "author_id": user['id'],
             "author_name": user['name'],
             "author_email": user['email'],
+            "avatar_seed": user.get('avatar_seed'),
+            "avatar_style": user.get('avatar_style'),
+            "created_at": created_at,
         }), 201
 
     except Error as err:
@@ -159,6 +186,13 @@ def get_user_posts(user_id):
         if not user:
             return jsonify({"error": "User not found"}), 404
 
+        offset = request.args.get('offset', default=0, type=int) or 0
+        limit = request.args.get('limit', default=20, type=int) or 20
+        if offset < 0:
+            offset = 0
+        if limit <= 0 or limit > 100:
+            limit = 20
+
         cursor.execute(
             """
             SELECT 
@@ -167,16 +201,25 @@ def get_user_posts(user_id):
                 p.body,
                 p.author_id,
                 u.name AS author_name,
-                u.email AS author_email
+                u.email AS author_email,
+                u.avatar_seed,
+                u.avatar_style,
+                p.created_at
             FROM posts p
             JOIN users u ON p.author_id = u.id
             WHERE u.id = %s
             ORDER BY p.created_at DESC, p.id DESC
+            LIMIT %s OFFSET %s
             """,
-            (user_id,)
+            (user_id, limit, offset)
         )
 
-        return jsonify(cursor.fetchall())
+        posts = cursor.fetchall()
+        for post in posts:
+            if isinstance(post.get('created_at'), datetime.datetime):
+                post['created_at'] = post['created_at'].isoformat()
+
+        return jsonify(posts)
 
     except Error as err:
         return jsonify({"error": str(err)}), 500

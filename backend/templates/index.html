@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Explorer</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="container">
+  <div class="profile-card">
+    <div class="nav-bar">
+      <h1>User Explorer</h1>
+      <div class="nav-links">
+        <a href="/feed" class="nav-link">Global Feed</a>
+        <a href="/new-post" class="nav-link">Create Post</a>
+        <a href="/user-posts" class="nav-link">User Posts</a>
+        <a href="/search" class="nav-link">Search Users</a>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input id="search-input" placeholder="Search by user ID or username">
+      <button id="search-btn">Search</button>
+    </div>
+
+    <section class="explore-section">
+      <h3>Explore Users</h3>
+      <div id="users-grid"></div>
+    </section>
+
+    <section class="selected-profile">
+      <h3>Selected Profile</h3>
+      <div id="profile"></div>
+    </section>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

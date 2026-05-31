@@ -1,5 +1,36 @@
 import { useState } from 'react';
-import { Button, Card, CardContent, Typography } from '@mui/material';
+import { Avatar, Button, Card, CardContent, Typography, Box } from '@mui/material';
+
+function getTimeAgo(timestamp) {
+  if (!timestamp) {
+    return '';
+  }
+
+  const then = new Date(timestamp).getTime();
+  const now = Date.now();
+  const seconds = Math.floor((now - then) / 1000);
+
+  if (seconds < 60) {
+    return 'Just now';
+  }
+
+  if (seconds < 3600) {
+    const minutes = Math.floor(seconds / 60);
+    return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
+  }
+
+  if (seconds < 86400) {
+    const hours = Math.floor(seconds / 3600);
+    return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  }
+
+  const days = Math.floor(seconds / 86400);
+  if (days < 7) {
+    return `${days} day${days === 1 ? '' : 's'} ago`;
+  }
+
+  return new Date(timestamp).toLocaleDateString();
+}
 
 function SimplePost({ post }) {
   const [expanded, setExpanded] = useState(false);
@@ -17,12 +48,29 @@ function SimplePost({ post }) {
       }}
     >
       <CardContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <Typography variant="h6" component="h2" sx={{ mb: 1.5, fontWeight: 700 }}>
-          {post.title}
-        </Typography>
-        <Typography variant="body2" color="primary" sx={{ mb: 2, fontWeight: 600 }}>
-          {post.email}
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
+          <Avatar
+            src={
+              post?.avatar_seed
+                ? `https://api.dicebear.com/8.x/${encodeURIComponent(post.avatar_style || 'initials')}/svg?seed=${encodeURIComponent(post.avatar_seed)}`
+                : ''
+            }
+            alt={post.userName || post.email}
+          />
+          <Box>
+            <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
+              {post.title}
+            </Typography>
+            <Typography variant="body2" color="primary" sx={{ fontWeight: 600 }}>
+              {post.email}
+            </Typography>
+            {post.createdAt && (
+              <Typography variant="caption" color="text.secondary">
+                {getTimeAgo(post.createdAt)}
+              </Typography>
+            )}
+          </Box>
+        </Box>
         <Typography
           variant="body1"
           color="text.secondary"
