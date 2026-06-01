@@ -19,10 +19,12 @@ users_bp = Blueprint('users', __name__, url_prefix='/api')
 
 
 def _bad_request(message):
+    """Return a 400 JSON error response with the given message."""
     return jsonify({"error": message}), 400
 
 
 def get_user_from_session(session_id):
+    """Look up a user by their session token. Returns the full user payload dict or None."""
     if not session_id:
         return None
 
@@ -54,6 +56,7 @@ def get_user_from_session(session_id):
 
 
 def _get_user_stats(user_id):
+    """Return post count, follower count, and following count for a given user."""
     conn = None
     cursor = None
 
@@ -96,6 +99,7 @@ def _get_user_stats(user_id):
 
 
 def _build_user_payload(user):
+    """Build the standard user response dict including stats. Returns None if user is None."""
     if not user:
         return None
 
@@ -261,7 +265,7 @@ def logout():
 
 @users_bp.route('/users/search', methods=['GET'])
 def search_users():
-    """Search users by name or email."""
+    """Search users by name or email. Accepts query param ?q=<text>."""
     text = request.args.get('q', '').strip()
 
     conn = None
@@ -295,6 +299,7 @@ def search_users():
 
 @users_bp.route('/follow', methods=['POST'])
 def follow_user():
+    """Follow another user. Requires authentication via X-Session-ID header."""
     payload = request.get_json(silent=True) or {}
     session_id = request.headers.get('X-Session-ID') or payload.get('session_id')
     current_user = get_user_from_session(session_id)
@@ -351,6 +356,7 @@ def follow_user():
 
 @users_bp.route('/unfollow', methods=['POST'])
 def unfollow_user():
+    """Unfollow a user the current user is following. Requires authentication via X-Session-ID header."""
     payload = request.get_json(silent=True) or {}
     session_id = request.headers.get('X-Session-ID') or payload.get('session_id')
     current_user = get_user_from_session(session_id)
@@ -398,6 +404,7 @@ def unfollow_user():
 
 @users_bp.route('/users/<int:user_id>/followers', methods=['GET'])
 def get_user_followers(user_id):
+    """Return the list of users who follow the given user."""
     conn = None
     cursor = None
 
@@ -437,6 +444,7 @@ def get_user_followers(user_id):
 
 @users_bp.route('/users/<int:user_id>/following', methods=['GET'])
 def get_user_following(user_id):
+    """Return the list of users that the given user follows."""
     conn = None
     cursor = None
 
@@ -476,6 +484,7 @@ def get_user_following(user_id):
 
 @users_bp.route('/users/me', methods=['PATCH'])
 def update_current_user():
+    """Update the logged-in user's profile fields (name, bio, community_tag). Requires authentication."""
     payload = request.get_json(silent=True) or {}
     session_id = request.headers.get('X-Session-ID') or payload.get('session_id')
     current_user = get_user_from_session(session_id)
@@ -528,6 +537,7 @@ def update_current_user():
 
 @users_bp.route('/users/me/avatar', methods=['POST'])
 def upload_avatar():
+    """Upload a profile picture for the logged-in user. Accepts multipart/form-data with an 'avatar' file field."""
     session_id = request.headers.get('X-Session-ID')
     current_user = get_user_from_session(session_id)
 
@@ -633,7 +643,7 @@ def get_users():
 
 @users_bp.route('/users/by-email/<email>', methods=['GET'])
 def get_user_by_email(email):
-    """Get a specific user profile by email."""
+    """Return a user's profile by their email address."""
     conn = None
     cursor = None
 
@@ -665,7 +675,7 @@ def get_user_by_email(email):
 
 @users_bp.route('/users/<int:user_id>', methods=['GET'])
 def get_user(user_id):
-    """Get a specific user by ID."""
+    """Return a user's profile by their numeric ID."""
     conn = None
     cursor = None
 

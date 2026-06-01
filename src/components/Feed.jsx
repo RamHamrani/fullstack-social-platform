@@ -5,7 +5,7 @@ import SimplePost from './SimplePost';
 
 const POSTS_PER_PAGE = 10;
 
-function Feed({ userId }) {
+function Feed({ userId, mode = 'global', sessionId = null }) {
   const [posts, setPosts] = useState([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -24,7 +24,7 @@ function Feed({ userId }) {
           setLoadingMore(true);
         }
 
-        const nextPosts = await fetchPosts(userId, nextPage, POSTS_PER_PAGE);
+        const nextPosts = await fetchPosts(userId, nextPage, POSTS_PER_PAGE, mode, sessionId);
 
         if (replace) {
           setPosts(nextPosts);
@@ -40,7 +40,7 @@ function Feed({ userId }) {
         setLoadingMore(false);
       }
     },
-    [userId],
+    [userId, mode, sessionId],
   );
 
   useEffect(() => {
@@ -49,7 +49,7 @@ function Feed({ userId }) {
     setHasMore(true);
     setError('');
     loadPage(1, true);
-  }, [userId, loadPage]);
+  }, [userId, mode, loadPage]);
 
   useEffect(() => {
     if (page === 1) return;

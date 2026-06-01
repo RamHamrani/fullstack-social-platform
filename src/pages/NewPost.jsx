@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Alert,
   Box,
+  Button,
   Card,
   CardContent,
   Snackbar,
@@ -10,13 +11,23 @@ import {
   Typography,
 } from '@mui/material';
 import PostEditor from '../components/PostEditor/index';
-import { API_BASE_URL } from '../api/api';
+import { API_BASE_URL, BACKEND_BASE_URL } from '../api/api';
 
 function NewPost({ currentUser }) {
   const [title, setTitle] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const fileInputRef = useRef(null);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setImageFile(file);
+    // Create a local preview URL so the user can see the image before submitting
+    setImagePreview(file ? URL.createObjectURL(file) : null);
+  };
 
   const handlePublish = async (content) => {
     setSnackbarMessage('');
@@ -29,14 +40,20 @@ function NewPost({ currentUser }) {
       return;
     }
 
+    // Use FormData instead of JSON so we can include the optional image file
+    const formData = new FormData();
+    formData.append('title', title);
+    formData.append('body', content);
+    if (imageFile) {
+      formData.append('image', imageFile);
+    }
+
     try {
       const response = await fetch(`${API_BASE_URL}/posts`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Session-ID': currentUser.sessionId,
-        },
-        body: JSON.stringify({ title, body: content }),
+        // No Content-Type header — the browser sets it automatically with the correct boundary
+        headers: { 'X-Session-ID': currentUser.sessionId },
+        body: formData,
       });
 
       const result = await response.json();
@@ -48,6 +65,9 @@ function NewPost({ currentUser }) {
         setSnackbarMessage('Post published successfully.');
         setIsError(false);
         setTitle('');
+        setImageFile(null);
+        setImagePreview(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
       }
     } catch (err) {
       console.error(err);
@@ -99,7 +119,30 @@ function NewPost({ currentUser }) {
                 <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Body</Typography>
                 <PostEditor onSubmit={handlePublish} />
               </Box>
-              
+              <Box>
+                <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>
+                  Image (optional)
+                </Typography>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  style={{ display: 'none' }}
+                  onChange={handleImageChange}
+                />
+                <Button variant="outlined" onClick={() => fileInputRef.current?.click()}>
+                  {imageFile ? 'Change image' : 'Upload image'}
+                </Button>
+                {imagePreview && (
+                  <Box sx={{ mt: 2 }}>
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      style={{ maxWidth: '100%', maxHeight: 300, borderRadius: 8, objectFit: 'cover' }}
+                    />
+                  </Box>
+                )}
+              </Box>
             </Stack>
           </CardContent>
         </Card>

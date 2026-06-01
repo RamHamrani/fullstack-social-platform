@@ -91,7 +91,7 @@ function App() {
             }
           >
             <Routes>
-              <Route path="/" element={<Home />} />
+              <Route path="/" element={<Home currentUser={currentUser} />} />
               <Route path="/users" element={<UsersPage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
               <Route path="/user-profile/:userId" element={<UserProfilePage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
               <Route path="/user-posts/:userId" element={<UserPostsPage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />

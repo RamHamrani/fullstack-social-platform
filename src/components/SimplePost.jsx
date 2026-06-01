@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Avatar, Button, Card, CardContent, Typography, Box } from '@mui/material';
-import { getAvatarUrl } from '../api/api';
+import { getAvatarUrl, BACKEND_BASE_URL } from '../api/api';
 
 function getTimeAgo(timestamp) {
   if (!timestamp) {
@@ -80,6 +80,15 @@ function SimplePost({ post }) {
         >
           {expanded ? bodyText : previewText}
         </Typography>
+        {post.image_url && (
+          <Box sx={{ mb: 2 }}>
+            <img
+              src={`${BACKEND_BASE_URL}${post.image_url}`}
+              alt="Post attachment"
+              style={{ maxWidth: '100%', borderRadius: 8, objectFit: 'cover' }}
+            />
+          </Box>
+        )}
         <Button
           variant="contained"
           onClick={() => setExpanded((currentValue) => !currentValue)}

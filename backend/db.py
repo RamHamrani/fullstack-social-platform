@@ -171,7 +171,7 @@ def init_database():
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (follower_id, followed_id),
                 FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
-                FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE
+                FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE,
                 CHECK (follower_id != followed_id)
             )
             """
@@ -183,6 +183,11 @@ def init_database():
                 ALTER TABLE posts
                 ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 """
+            )
+
+        if not _column_exists(cursor, "posts", "image_url"):
+            cursor.execute(
+                "ALTER TABLE posts ADD COLUMN image_url VARCHAR(512)"
             )
 
         if not _index_exists(cursor, "users", "email"):

@@ -20,18 +20,30 @@ function normalizePost(post) {
     avatar_style: post.avatar_style,
     profile_picture: post.profile_picture || null,
     body: post.body,
+    image_url: post.image_url || null,
     createdAt: post.created_at || post.createdAt || null,
   };
 }
 
-export async function fetchPosts(userId, page = 1, limit = 10) {
+export async function fetchPosts(userId, page = 1, limit = 10, mode = 'global', sessionId = null) {
   try {
     const offset = (Math.max(page, 1) - 1) * limit;
-    const baseUrl = userId
-      ? `${API_BASE_URL}/users/${encodeURIComponent(userId)}/posts`
-      : `${API_BASE_URL}/posts`;
+
+    let baseUrl;
+    if (userId) {
+      baseUrl = `${API_BASE_URL}/users/${encodeURIComponent(userId)}/posts`;
+    } else if (mode === 'following') {
+      baseUrl = `${API_BASE_URL}/posts/following`;
+    } else {
+      baseUrl = `${API_BASE_URL}/posts`;
+    }
+
     const url = `${baseUrl}?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
-    const response = await fetch(url);
+
+    const headers = {};
+    if (sessionId) headers['X-Session-ID'] = sessionId;
+
+    const response = await fetch(url, { headers });
 
     if (!response.ok) {
       throw new Error('Failed to fetch posts');

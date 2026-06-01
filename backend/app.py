@@ -28,6 +28,11 @@ def serve_avatar(filename):
     return send_from_directory(UPLOADS_DIR / "avatars", filename)
 
 
+@app.route("/uploads/posts/<path:filename>")
+def serve_post_image(filename):
+    return send_from_directory(UPLOADS_DIR / "posts", filename)
+
+
 @app.route("/")
 def index():
     """API status endpoint."""

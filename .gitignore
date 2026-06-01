@@ -24,6 +24,7 @@ backend/__pycache__/
 backend/**/__pycache__/
 backend/**/*.py[cod]
 *.py[cod]
+backend/uploads/
 
 # Editor directories and files
 .vscode/*
