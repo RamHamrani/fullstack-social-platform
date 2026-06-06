@@ -37,6 +37,7 @@ function SimplePost({ post }) {
   const [expanded, setExpanded] = useState(false);
 
   const bodyText = post.body || '';
+  const isHtml = bodyText.trim().startsWith('<');
   const previewText =
     bodyText.length > 140 ? `${bodyText.slice(0, 140).trim()}...` : bodyText;
 
@@ -68,18 +69,37 @@ function SimplePost({ post }) {
             )}
           </Box>
         </Box>
-        <Typography
-          variant="body1"
-          color="text.secondary"
-          sx={{
-            mb: 2,
-            flexGrow: 1,
-            whiteSpace: 'pre-line',
-            lineHeight: 1.7,
-          }}
-        >
-          {expanded ? bodyText : previewText}
-        </Typography>
+        {isHtml ? (
+          <Box
+            sx={{
+              mb: 2,
+              flexGrow: 1,
+              color: 'text.secondary',
+              lineHeight: 1.7,
+              fontSize: '1rem',
+              ...(!expanded && {
+                overflow: 'hidden',
+                display: '-webkit-box',
+                WebkitLineClamp: 5,
+                WebkitBoxOrient: 'vertical',
+              }),
+              '& p': { margin: '0 0 0.5em 0' },
+              '& p:last-child': { marginBottom: 0 },
+              '& strong, & b': { fontWeight: 700 },
+              '& em, & i': { fontStyle: 'italic' },
+              '& a': { color: 'primary.main', textDecoration: 'underline' },
+            }}
+            dangerouslySetInnerHTML={{ __html: bodyText }}
+          />
+        ) : (
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{ mb: 2, flexGrow: 1, whiteSpace: 'pre-line', lineHeight: 1.7 }}
+          >
+            {expanded ? bodyText : previewText}
+          </Typography>
+        )}
         {post.image_url && (
           <Box sx={{ mb: 2 }}>
             <img

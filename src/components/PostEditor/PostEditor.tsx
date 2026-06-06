@@ -1,24 +1,22 @@
-import { useCallback, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LexicalComposer } from '@lexical/react/LexicalComposer';
 import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
-import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { AutoLinkPlugin } from '@lexical/react/LexicalAutoLinkPlugin';
 import { HashtagPlugin } from '@lexical/react/LexicalHashtagPlugin';
 import { ClearEditorPlugin } from '@lexical/react/LexicalClearEditorPlugin';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
-import { $getRoot, CLEAR_EDITOR_COMMAND, type EditorState, type LexicalEditor } from 'lexical';
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
+import { $getRoot, CLEAR_EDITOR_COMMAND, type LexicalEditor } from 'lexical';
+import { $generateHtmlFromNodes } from '@lexical/html';
 import { lexicalConfig } from './lexicalConfig';
 import { PostEditorToolbar } from './PostEditorToolbar';
-import { CharacterLimitPlugin } from './plugins/CharacterLimitPlugin';
 import { EditorRefPlugin } from './plugins/EditorRefPlugin';
 import './PostEditor.css';
 
-// ─── Constants ────────────────────────────────────────────────────────────────
 const MAX_CHARS = 280;
 
-// ─── AutoLinkPlugin matcher shape ─────────────────────────────────────────────
 interface AutoLinkMatch {
   index: number;
   length: number;
@@ -27,7 +25,6 @@ interface AutoLinkMatch {
   attributes?: Record<string, string>;
 }
 
-// ─── URL matcher (stateless regex, reset lastIndex each call) ─────────────────
 const URL_RE =
   /((https?:\/\/(www\.)?)|(www\.))[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&/=]*)/gi;
 
@@ -47,31 +44,44 @@ const matchers: Array<(text: string) => AutoLinkMatch | null> = [
   },
 ];
 
-// ─── Props ────────────────────────────────────────────────────────────────────
+// Tracks char count + HTML on every editor update from inside the Lexical tree
+function ContentTrackerPlugin({
+  onCountChange,
+  htmlRef,
+}: {
+  onCountChange: (n: number) => void;
+  htmlRef: { current: string };
+}) {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => {
+    return editor.registerUpdateListener(() => {
+      editor.read(() => {
+        onCountChange($getRoot().getTextContent().length);
+        htmlRef.current = $generateHtmlFromNodes(editor, null);
+      });
+    });
+  }, [editor, onCountChange, htmlRef]);
+  return null;
+}
+
 interface PostEditorProps {
   onSubmit: (content: string) => void;
   disabled?: boolean;
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
 export function PostEditor({ onSubmit, disabled = false }: PostEditorProps) {
   const [charCount, setCharCount] = useState(0);
-  const [content, setContent] = useState('');
+  const htmlRef = useRef('');
   const editorRef = useRef<LexicalEditor | null>(null);
 
   const isOverLimit = charCount > MAX_CHARS;
   const isNearLimit = charCount >= Math.floor(MAX_CHARS * 0.9) && !isOverLimit;
   const remaining = MAX_CHARS - charCount;
 
-  const handleChange = useCallback((editorState: EditorState) => {
-    editorState.read(() => {
-      setContent($getRoot().getTextContent());
-    });
-  }, []);
-
   const handleSubmit = () => {
-    if (!content.trim() || isOverLimit || disabled) return;
-    onSubmit(content);
+    if (charCount === 0 || isOverLimit || disabled) return;
+    if (!htmlRef.current) return;
+    onSubmit(htmlRef.current);
     editorRef.current?.dispatchCommand(CLEAR_EDITOR_COMMAND, undefined);
   };
 
@@ -120,7 +130,7 @@ export function PostEditor({ onSubmit, disabled = false }: PostEditorProps) {
               type="button"
               className="pe-submit"
               onClick={handleSubmit}
-              disabled={!content.trim() || isOverLimit || disabled}
+              disabled={charCount === 0 || isOverLimit || disabled}
             >
               Publish
             </button>
@@ -130,10 +140,9 @@ export function PostEditor({ onSubmit, disabled = false }: PostEditorProps) {
         {/* Plugins — must live inside LexicalComposer */}
         <HistoryPlugin />
         <ClearEditorPlugin />
-        <OnChangePlugin onChange={handleChange} ignoreSelectionChange />
         <AutoLinkPlugin matchers={matchers} />
         <HashtagPlugin />
-        <CharacterLimitPlugin maxChars={MAX_CHARS} onCountChange={setCharCount} />
+        <ContentTrackerPlugin onCountChange={setCharCount} htmlRef={htmlRef} />
         <EditorRefPlugin editorRef={editorRef} />
       </LexicalComposer>
     </div>
