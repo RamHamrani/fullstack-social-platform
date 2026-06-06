@@ -63,18 +63,17 @@ function App() {
     };
   }, [currentUser]);
 
+  
   const handleLogout = async () => {
-    if (currentUser?.sessionId) {
-      await fetch(`${API_BASE_URL}/logout`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session_id: currentUser.sessionId }),
-      });
-    }
+  await fetch(`${API_BASE_URL}/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  });
 
-    localStorage.removeItem('currentUser');
-    setCurrentUser(null);
-  };
+  localStorage.removeItem('currentUser');
+  setCurrentUser(null);
+};
+
 
   return (
     <>

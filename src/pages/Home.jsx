@@ -4,7 +4,6 @@ import Feed from '../components/Feed';
 
 function Home({ currentUser }) {
   const [mode, setMode] = useState('global');
-  const sessionId = currentUser?.sessionId ?? null;
 
   return (
     <>
@@ -23,7 +22,7 @@ function Home({ currentUser }) {
         </Tabs>
       </Box>
 
-      <Feed mode={mode} sessionId={sessionId} />
+      <Feed mode={mode} />
     </>
   );
 }

@@ -52,7 +52,7 @@ function UserProfilePage({ currentUser, onUserUpdate }) {
   }, [currentUser, userId]);
 
   const handleToggleFollow = async () => {
-    if (!currentUser?.sessionId) {
+    if (!currentUser) {
       setError('Please log in to follow users.');
       return;
     }
@@ -62,7 +62,7 @@ function UserProfilePage({ currentUser, onUserUpdate }) {
 
     try {
       if (isFollowing) {
-        const response = await unfollowUser(currentUser.sessionId, Number(userId));
+        const response = await unfollowUser(Number(userId));
         setIsFollowing(false);
         if (response?.target_user_stats) {
           setProfileUser((prev) => (prev ? { ...prev, stats: response.target_user_stats } : prev));
@@ -72,7 +72,7 @@ function UserProfilePage({ currentUser, onUserUpdate }) {
           localStorage.setItem('currentUser', JSON.stringify({ ...currentUser, stats: response.current_user_stats }));
         }
       } else {
-        const response = await followUser(currentUser.sessionId, Number(userId));
+        const response = await followUser(Number(userId));
         setIsFollowing(true);
         if (response?.target_user_stats) {
           setProfileUser((prev) => (prev ? { ...prev, stats: response.target_user_stats } : prev));

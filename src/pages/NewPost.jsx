@@ -33,7 +33,7 @@ function NewPost({ currentUser }) {
     setSnackbarMessage('');
     setIsError(false);
 
-    if (!currentUser?.sessionId) {
+    if (!currentUser) {
       setSnackbarMessage('Please login before publishing a post.');
       setIsError(true);
       setSnackbarOpen(true);
@@ -51,8 +51,7 @@ function NewPost({ currentUser }) {
     try {
       const response = await fetch(`${API_BASE_URL}/posts`, {
         method: 'POST',
-        // No Content-Type header — the browser sets it automatically with the correct boundary
-        headers: { 'X-Session-ID': currentUser.sessionId },
+        credentials: 'include',
         body: formData,
       });
 

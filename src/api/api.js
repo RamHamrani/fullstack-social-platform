@@ -1,4 +1,4 @@
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 export const BACKEND_BASE_URL = API_BASE_URL.replace(/\/api$/, '');
 
 export function getAvatarUrl(user) {
@@ -25,7 +25,7 @@ function normalizePost(post) {
   };
 }
 
-export async function fetchPosts(userId, page = 1, limit = 10, mode = 'global', sessionId = null) {
+export async function fetchPosts(userId, page = 1, limit = 10, mode = 'global') {
   try {
     const offset = (Math.max(page, 1) - 1) * limit;
 
@@ -40,10 +40,7 @@ export async function fetchPosts(userId, page = 1, limit = 10, mode = 'global', 
 
     const url = `${baseUrl}?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
 
-    const headers = {};
-    if (sessionId) headers['X-Session-ID'] = sessionId;
-
-    const response = await fetch(url, { headers });
+    const response = await fetch(url, { credentials: 'include' });
 
     if (!response.ok) {
       throw new Error('Failed to fetch posts');
@@ -57,13 +54,13 @@ export async function fetchPosts(userId, page = 1, limit = 10, mode = 'global', 
   }
 }
 
-export async function followUser(sessionId, followedId) {
+export async function followUser(followedId) {
   try {
     const response = await fetch(`${API_BASE_URL}/follow`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Session-ID': sessionId,
       },
       body: JSON.stringify({ followed_id: followedId }),
     });
@@ -81,13 +78,13 @@ export async function followUser(sessionId, followedId) {
   }
 }
 
-export async function unfollowUser(sessionId, followedId) {
+export async function unfollowUser(followedId) {
   try {
     const response = await fetch(`${API_BASE_URL}/unfollow`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Session-ID': sessionId,
       },
       body: JSON.stringify({ followed_id: followedId }),
     });
@@ -135,13 +132,13 @@ export async function fetchUser(userId) {
   }
 }
 
-export async function updateUserProfile(sessionId, updates) {
+export async function updateUserProfile(updates) {
   try {
     const response = await fetch(`${API_BASE_URL}/users/me`, {
       method: 'PATCH',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'X-Session-ID': sessionId,
       },
       body: JSON.stringify(updates),
     });
@@ -157,13 +154,13 @@ export async function updateUserProfile(sessionId, updates) {
   }
 }
 
-export async function uploadAvatar(sessionId, file) {
+export async function uploadAvatar(file) {
   const formData = new FormData();
   formData.append('avatar', file);
 
   const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
     method: 'POST',
-    headers: { 'X-Session-ID': sessionId },
+    credentials: 'include',
     body: formData,
   });
 

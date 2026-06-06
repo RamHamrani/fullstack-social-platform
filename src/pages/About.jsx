@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Button, Card, CardContent, Typography } from '@mui/material';
 import UserProfileCard from '../components/UserProfileCard';
 import { updateUserProfile, uploadAvatar, BACKEND_BASE_URL, getAvatarUrl } from '../api/api';
@@ -14,8 +14,6 @@ function About({ currentUser, onUserUpdate }) {
   });
   const [isEditing, setIsEditing] = useState(false);
   const [saveState, setSaveState] = useState({ saving: false, error: '', success: '' });
-
-  const sessionId = useMemo(() => currentUser?.sessionId, [currentUser]);
 
   useEffect(() => {
     const nextProfile = {
@@ -74,12 +72,12 @@ function About({ currentUser, onUserUpdate }) {
   };
 
   const handleAvatarChange = async (file) => {
-    if (!currentUser || !sessionId) return;
+    if (!currentUser) return;
 
     setSaveState({ saving: true, error: '', success: '' });
 
     try {
-      const updated = await uploadAvatar(sessionId, file);
+      const updated = await uploadAvatar(file);
       const mergedUser = { ...currentUser, profile_picture: updated.profile_picture };
       onUserUpdate(mergedUser);
       localStorage.setItem('currentUser', JSON.stringify(mergedUser));
@@ -96,12 +94,12 @@ function About({ currentUser, onUserUpdate }) {
   };
 
   const handleSave = async () => {
-    if (!currentUser || !sessionId) return;
+    if (!currentUser) return;
 
     setSaveState({ saving: true, error: '', success: '' });
 
     try {
-      const updated = await updateUserProfile(sessionId, {
+      const updated = await updateUserProfile({
         name: profileData.name.trim(),
         bio: profileData.bio.trim(),
         community_tag: profileData.communityTag.trim(),

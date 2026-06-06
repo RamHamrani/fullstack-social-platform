@@ -24,6 +24,7 @@ function Login({ onLogin }) {
     try {
       const response = await fetch(`${API_BASE_URL}/login`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
@@ -39,9 +40,12 @@ function Login({ onLogin }) {
         email: result.user.email,
         name: result.user.name,
         id: result.user.id,
-        sessionId: result.session_id,
         avatar_seed: result.user.avatar_seed,
         avatar_style: result.user.avatar_style,
+        profile_picture: result.user.profile_picture,
+        stats: result.user.stats,
+        bio: result.user.bio,
+        community_tag: result.user.community_tag,
       });
       navigate('/');
     } catch {

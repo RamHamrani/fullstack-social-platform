@@ -15,8 +15,9 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024  # 5 MB
 posts_bp = Blueprint('posts', __name__, url_prefix='/api')
 
 
-def get_user_from_session(session_id):
-    """Look up a user by their session token. Returns the user dict or None if not found."""
+def get_user_from_session():
+    """Look up a user by their session cookie. Returns the user dict or None if not found."""
+    session_id = request.cookies.get('session_id')
     if not session_id:
         return None
 
@@ -117,8 +118,7 @@ def create_post():
     Create a new post for the authenticated user.
     Accepts multipart/form-data with fields: title, body, and an optional image file.
     """
-    session_id = request.headers.get('X-Session-ID') or request.form.get('session_id')
-    user = get_user_from_session(session_id)
+    user = get_user_from_session()
 
     if not user:
         return jsonify({"error": "Authentication required"}), 401
@@ -204,10 +204,9 @@ def create_post():
 def get_following_posts():
     """
     Return posts only from users the logged-in user follows, ordered by newest first.
-    Requires a valid session token in the X-Session-ID header.
+    Requires a valid session cookie.
     """
-    session_id = request.headers.get('X-Session-ID')
-    user = get_user_from_session(session_id)
+    user = get_user_from_session()
 
     if not user:
         return jsonify({"error": "Authentication required"}), 401

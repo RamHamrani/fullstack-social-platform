@@ -3,7 +3,7 @@
 import os
 import uuid
 from pathlib import Path
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, make_response
 from mysql.connector import Error
 from db import open_connection
 import bcrypt
@@ -23,8 +23,9 @@ def _bad_request(message):
     return jsonify({"error": message}), 400
 
 
-def get_user_from_session(session_id):
-    """Look up a user by their session token. Returns the full user payload dict or None."""
+def get_user_from_session():
+    """Look up a user by their session cookie. Returns the full user payload dict or None."""
+    session_id = request.cookies.get('session_id')
     if not session_id:
         return None
 
@@ -213,11 +214,12 @@ def login():
         )
         conn.commit()
 
-        return jsonify({
+        response = make_response(jsonify({
             "message": "Login successful",
-            "session_id": session_id,
             "user": _build_user_payload(user),
-        })
+        }))
+        response.set_cookie('session_id', session_id, httponly=True, samesite='Lax', secure=False)
+        return response
 
     except Error as err:
         return jsonify({"error": str(err)}), 500
@@ -231,12 +233,10 @@ def login():
 
 @users_bp.route('/logout', methods=['POST'])
 def logout():
-    """Logout a user by deleting their session."""
-    data = request.get_json(silent=True) or {}
-    session_id = data.get('session_id')
+    session_id = request.cookies.get('session_id')
 
     if not session_id:
-        return _bad_request('Session ID required')
+        return _bad_request('No session cookie')
 
     conn = None
     cursor = None
@@ -244,14 +244,12 @@ def logout():
     try:
         conn = open_connection()
         cursor = conn.cursor()
-
-        cursor.execute(
-            "DELETE FROM sessions WHERE session_id = %s",
-            (session_id,)
-        )
+        cursor.execute("DELETE FROM sessions WHERE session_id = %s", (session_id,))
         conn.commit()
 
-        return jsonify({"message": "Logout successful"})
+        response = make_response(jsonify({"message": "Logout successful"}))
+        response.delete_cookie('session_id', samesite='Lax')
+        return response
 
     except Error as err:
         return jsonify({"error": str(err)}), 500
@@ -261,6 +259,7 @@ def logout():
             cursor.close()
         if conn and conn.is_connected():
             conn.close()
+
 
 
 @users_bp.route('/users/search', methods=['GET'])
@@ -299,10 +298,9 @@ def search_users():
 
 @users_bp.route('/follow', methods=['POST'])
 def follow_user():
-    """Follow another user. Requires authentication via X-Session-ID header."""
+    """Follow another user. Requires authentication via session cookie."""
     payload = request.get_json(silent=True) or {}
-    session_id = request.headers.get('X-Session-ID') or payload.get('session_id')
-    current_user = get_user_from_session(session_id)
+    current_user = get_user_from_session()
 
     if not current_user:
         return jsonify({"error": "Authentication required"}), 401
@@ -356,10 +354,9 @@ def follow_user():
 
 @users_bp.route('/unfollow', methods=['POST'])
 def unfollow_user():
-    """Unfollow a user the current user is following. Requires authentication via X-Session-ID header."""
+    """Unfollow a user the current user is following. Requires authentication via session cookie."""
     payload = request.get_json(silent=True) or {}
-    session_id = request.headers.get('X-Session-ID') or payload.get('session_id')
-    current_user = get_user_from_session(session_id)
+    current_user = get_user_from_session()
 
     if not current_user:
         return jsonify({"error": "Authentication required"}), 401
@@ -486,8 +483,7 @@ def get_user_following(user_id):
 def update_current_user():
     """Update the logged-in user's profile fields (name, bio, community_tag). Requires authentication."""
     payload = request.get_json(silent=True) or {}
-    session_id = request.headers.get('X-Session-ID') or payload.get('session_id')
-    current_user = get_user_from_session(session_id)
+    current_user = get_user_from_session()
 
     if not current_user:
         return jsonify({"error": "Authentication required"}), 401
@@ -538,8 +534,7 @@ def update_current_user():
 @users_bp.route('/users/me/avatar', methods=['POST'])
 def upload_avatar():
     """Upload a profile picture for the logged-in user. Accepts multipart/form-data with an 'avatar' file field."""
-    session_id = request.headers.get('X-Session-ID')
-    current_user = get_user_from_session(session_id)
+    current_user = get_user_from_session()
 
     if not current_user:
         return jsonify({"error": "Authentication required"}), 401
