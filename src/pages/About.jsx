@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Card, CardContent, Typography } from '@mui/material';
 import UserProfileCard from '../components/UserProfileCard';
-import { updateUserProfile, uploadAvatar, BACKEND_BASE_URL, getAvatarUrl } from '../api/api';
+import { updateUserProfile, uploadAvatar, fetchUser, BACKEND_BASE_URL, getAvatarUrl } from '../api/api';
 
 function About({ currentUser, onUserUpdate }) {
   const [profileData, setProfileData] = useState({
@@ -16,22 +16,22 @@ function About({ currentUser, onUserUpdate }) {
   const [saveState, setSaveState] = useState({ saving: false, error: '', success: '' });
 
   useEffect(() => {
-    const nextProfile = {
-      name: currentUser?.name || currentUser?.email || '',
-      communityTag:
-        currentUser?.community_tag ||
-        (currentUser?.email ? `@${currentUser.email.split('@')[0]}` : ''),
-      bio: currentUser?.bio || '',
-      profileImage: getAvatarUrl(currentUser),
-      stats: {
-        posts: currentUser?.stats?.posts ?? '-',
-        followers: currentUser?.stats?.followers ?? '-',
-        following: currentUser?.stats?.following ?? '-',
-      },
-      achievements: Array.isArray(currentUser?.achievements) ? currentUser.achievements : [],
-    };
+    if (!currentUser?.id) return;
 
-    setProfileData(nextProfile);
+    fetchUser(currentUser.id).then((freshUser) => {
+      const stats = freshUser?.stats || currentUser?.stats || { posts: '-', followers: '-', following: '-' };
+      setProfileData({
+        name: currentUser?.name || currentUser?.email || '',
+        communityTag:
+          currentUser?.community_tag ||
+          (currentUser?.email ? `@${currentUser.email.split('@')[0]}` : ''),
+        bio: currentUser?.bio || '',
+        profileImage: getAvatarUrl(currentUser),
+        stats,
+        achievements: Array.isArray(currentUser?.achievements) ? currentUser.achievements : [],
+      });
+    });
+
     setSaveState({ saving: false, error: '', success: '' });
     setIsEditing(false);
   }, [currentUser]);

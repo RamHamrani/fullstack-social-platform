@@ -20,6 +20,7 @@
     "@lexical/react": "^0.45.0",
     "@lexical/rich-text": "^0.45.0",
     "@lexical/utils": "^0.45.0",
+    "@mui/icons-material": "^9.0.0",
     "@mui/material": "^9.0.0",
     "lexical": "^0.45.0",
     "react": "^19.2.5",
