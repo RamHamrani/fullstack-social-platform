@@ -5,7 +5,7 @@ import './App.css';
 import { API_BASE_URL } from './api/api';
 import TopBar from './components/TopBar';
 
-const About = lazy(() => import('./pages/About'));
+const Profile = lazy(() => import('./pages/Profile'));
 const Community = lazy(() => import('./pages/Community'));
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
@@ -95,7 +95,7 @@ function App() {
               <Route path="/user-profile/:userId" element={<UserProfilePage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
               <Route path="/user-posts/:userId" element={<UserPostsPage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
               <Route path="/community" element={<Community />} />
-              <Route path="/about" element={<About currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
+              <Route path="/profile" element={<Profile currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
               <Route path="/login" element={<Login onLogin={handleLogin} />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/new-post" element={<NewPost currentUser={currentUser} />} />

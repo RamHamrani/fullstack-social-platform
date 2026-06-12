@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Box, Button, Card, CardContent, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import UserProfileCard from '../components/UserProfileCard';
 import { updateUserProfile, uploadAvatar, fetchUser, BACKEND_BASE_URL, getAvatarUrl } from '../api/api';
 
-function About({ currentUser, onUserUpdate }) {
+function Profile({ currentUser, onUserUpdate }) {
   const [profileData, setProfileData] = useState({
     name: '',
     communityTag: '',
@@ -142,28 +142,6 @@ function About({ currentUser, onUserUpdate }) {
   return (
     <Box sx={{ display: 'grid', justifyItems: 'center', py: { xs: 2, md: 6 } }}>
       <Box sx={{ width: '100%', maxWidth: 1080, px: { xs: 1, md: 0 } }}>
-        <Card
-          sx={{
-            mb: 4,
-            borderRadius: 3,
-            boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
-            overflow: 'hidden',
-          }}
-        >
-          <CardContent sx={{ p: 4 }}>
-            <Typography variant="h4" component="h1" sx={{ mb: 2, fontWeight: 700 }}>
-              About
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 1.5, lineHeight: 1.8 }}>
-              This app is a social feed for athletes and creators, built with React, Vite, and Flask.
-              Edit your profile details below, and save to persist them to your account.
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              If you are not signed in, you can still view the layout but only signed-in users can save profile updates.
-            </Typography>
-          </CardContent>
-        </Card>
-
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2, flexWrap: 'wrap' }}>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>
             Profile
@@ -224,4 +202,4 @@ function About({ currentUser, onUserUpdate }) {
   );
 }
 
-export default About;
+export default Profile;

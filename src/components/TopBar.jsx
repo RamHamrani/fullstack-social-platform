@@ -101,8 +101,8 @@ function TopBar({ currentUser, onLogout }) {
           </Button>
           <Button
             color="inherit"
-            onClick={() => navigate('/about')}
-            sx={{ textTransform: 'none', minWidth: 0, p: 0.5, borderRadius: 2, color: navColor('/about'), '&:hover': { bgcolor: '#f5f5f5' } }}
+            onClick={() => navigate('/profile')}
+            sx={{ textTransform: 'none', minWidth: 0, p: 0.5, borderRadius: 2, color: navColor('/profile'), '&:hover': { bgcolor: '#f5f5f5' } }}
             aria-label="Profile"
             title="Profile"
           >
