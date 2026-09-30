@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Box, Button, Card, CardContent, Link, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { API_BASE_URL } from '../api/api';
+import { ApiError, signup } from '../api/api';
+
+const MIN_PASSWORD_LENGTH = 8;
 
 function Signup() {
   const [name, setName] = useState('');
@@ -30,6 +32,10 @@ function Signup() {
       setError('Password is required.');
       return;
     }
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
     if (password !== repeatPassword) {
       setError('Passwords do not match.');
       return;
@@ -38,28 +44,16 @@ function Signup() {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/signup`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          community_tag: communityTag,
-          bio,
-          email,
-          password,
-        }),
+      await signup({
+        name,
+        community_tag: communityTag,
+        bio,
+        email,
+        password,
       });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setError(result.error || 'Signup failed');
-        return;
-      }
-
       navigate('/login');
-    } catch {
-      setError('Unable to contact the server.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to contact the server.');
     } finally {
       setIsLoading(false);
     }
@@ -94,9 +88,10 @@ function Signup() {
               />
             </Box>
             <Box>
-              <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Community handle</Typography>
+              <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Username</Typography>
               <TextField
                 placeholder="@yourhandle"
+                helperText="3-30 letters, numbers, or underscores. Leave empty to use your email name."
                 value={communityTag}
                 onChange={(event) => setCommunityTag(event.target.value)}
                 fullWidth

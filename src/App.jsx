@@ -2,78 +2,78 @@ import { useState, useEffect, lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Box, Container, Typography } from '@mui/material';
 import './App.css';
-import { API_BASE_URL } from './api/api';
+import { fetchMe, logout } from './api/api';
+import BottomNav from './components/BottomNav';
 import TopBar from './components/TopBar';
 
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Community = lazy(() => import('./pages/Community'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const Home = lazy(() => import('./pages/Home'));
 const Login = lazy(() => import('./pages/Login'));
 const NewPost = lazy(() => import('./pages/NewPost'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Signup = lazy(() => import('./pages/Signup'));
+const TagPage = lazy(() => import('./pages/TagPage'));
 const UserPostsPage = lazy(() => import('./pages/UserPostsPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
 
+const STORAGE_KEY = 'currentUser';
+
+function readStoredUser() {
+  const storedUser = localStorage.getItem(STORAGE_KEY);
+  if (!storedUser) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(storedUser);
+  } catch {
+    localStorage.removeItem(STORAGE_KEY);
+    return null;
+  }
+}
+
 function App() {
-  const [currentUser, setCurrentUser] = useState(() => {
-    const storedUser = localStorage.getItem('currentUser');
-    if (!storedUser) {
-      return null;
-    }
+  const [currentUser, setCurrentUser] = useState(readStoredUser);
 
-    try {
-      return JSON.parse(storedUser);
-    } catch {
-      localStorage.removeItem('currentUser');
-      return null;
-    }
-  });
-
-  const handleLogin = (user) => {
+  const updateCurrentUser = (user) => {
     setCurrentUser(user);
-    localStorage.setItem('currentUser', JSON.stringify(user));
+    if (user) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
   };
 
-  // Ensure stored currentUser has latest avatar fields
+  // The stored user is only a cache: confirm the session cookie is still valid on load
   useEffect(() => {
+    if (!readStoredUser()) return undefined;
     let mounted = true;
 
-    async function refreshUser() {
-      if (!currentUser || currentUser.avatar_seed) return;
-
-      try {
-        const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(currentUser.id)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const merged = { ...currentUser, avatar_seed: data.avatar_seed, avatar_style: data.avatar_style };
-        if (mounted) {
-          setCurrentUser(merged);
-          localStorage.setItem('currentUser', JSON.stringify(merged));
-        }
-      } catch {
-        // ignore
-      }
-    }
-
-    refreshUser();
+    fetchMe()
+      .then((user) => {
+        if (mounted) updateCurrentUser(user);
+      })
+      .catch((error) => {
+        if (mounted && error.status === 401) updateCurrentUser(null);
+      });
 
     return () => {
       mounted = false;
     };
-  }, [currentUser]);
+  }, []);
 
-  
   const handleLogout = async () => {
-  await fetch(`${API_BASE_URL}/logout`, {
-    method: 'POST',
-    credentials: 'include',
-  });
-
-  localStorage.removeItem('currentUser');
-  setCurrentUser(null);
-};
-
+    try {
+      await logout();
+    } catch {
+      // The session may already be gone on the server; clear the local copy either way
+    }
+    updateCurrentUser(null);
+  };
 
   return (
     <>
@@ -90,20 +90,25 @@ function App() {
             }
           >
             <Routes>
-              <Route path="/" element={<Home currentUser={currentUser} />} />
-              <Route path="/users" element={<UsersPage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
-              <Route path="/user-profile/:userId" element={<UserProfilePage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
-              <Route path="/user-posts/:userId" element={<UserPostsPage currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
-              <Route path="/community" element={<Community />} />
-              <Route path="/profile" element={<Profile currentUser={currentUser} onUserUpdate={setCurrentUser} />} />
-              <Route path="/login" element={<Login onLogin={handleLogin} />} />
+              <Route path="/" element={<Home currentUser={currentUser} onUserUpdate={updateCurrentUser} />} />
+              <Route path="/users" element={<UsersPage currentUser={currentUser} onUserUpdate={updateCurrentUser} />} />
+              <Route path="/user-profile/:userId" element={<UserProfilePage currentUser={currentUser} onUserUpdate={updateCurrentUser} />} />
+              <Route path="/user-posts/:userId" element={<UserPostsPage currentUser={currentUser} onUserUpdate={updateCurrentUser} />} />
+              <Route path="/community" element={<Community currentUser={currentUser} onUserUpdate={updateCurrentUser} />} />
+              <Route path="/tags/:tag" element={<TagPage currentUser={currentUser} />} />
+              <Route path="/profile" element={<Profile currentUser={currentUser} onUserUpdate={updateCurrentUser} />} />
+              <Route path="/login" element={<Login onLogin={updateCurrentUser} />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword onPasswordReset={() => updateCurrentUser(null)} />} />
               <Route path="/new-post" element={<NewPost currentUser={currentUser} />} />
+              <Route path="/admin" element={<AdminDashboard currentUser={currentUser} />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </Container>
       </Box>
+      <BottomNav currentUser={currentUser} />
     </>
   );
 }

@@ -6,9 +6,10 @@
     #f5f7fb;
 }
 
-@media (max-width: 600px) {
+/* Phones: leave room for the fixed bottom navigation bar (56px) */
+@media (max-width: 599.98px) {
   .page-shell {
     min-height: calc(100vh - 56px);
-    padding: 28px 0 40px;
+    padding: 20px 0 calc(72px + env(safe-area-inset-bottom));
   }
 }

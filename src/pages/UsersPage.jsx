@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Box, CircularProgress, Typography } from '@mui/material';
 import Search from '../components/Search';
 import Users from '../components/Users';
-import { fetchUsers, fetchFollowing, followUser, unfollowUser } from '../api/api';
+import { fetchUsers, fetchFollowing, followUser, unfollowUser, searchUsers } from '../api/api';
 
 const USERS_PER_PAGE = 10;
+const SEARCH_DELAY_MS = 300;
 
 function UsersPage({ currentUser, onUserUpdate }) {
   const [users, setUsers] = useState([]);
+  const [lastSearch, setLastSearch] = useState(null);
   const [postsByUser, setPostsByUser] = useState({});
   const [followingIds, setFollowingIds] = useState(new Set());
   const [searchValue, setSearchValue] = useState('');
@@ -15,15 +17,62 @@ function UsersPage({ currentUser, onUserUpdate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadFollowing = async () => {
-    if (!currentUser?.id) {
-      setFollowingIds(new Set());
-      return;
-    }
+  const viewerId = currentUser?.id;
 
-    const following = await fetchFollowing(currentUser.id);
-    setFollowingIds(new Set(following.map((user) => user.id)));
-  };
+  useEffect(() => {
+    let mounted = true;
+
+    fetchUsers().then((fetchedUsers) => {
+      if (!mounted) return;
+      if (fetchedUsers.length === 0) {
+        setError('Could not load users. Please try again later.');
+      }
+      setUsers(fetchedUsers);
+      setPostsByUser(Object.fromEntries(fetchedUsers.map((user) => [user.id, user.postsCount])));
+      setLoading(false);
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Follow buttons only render for a logged-in viewer, so there is nothing to load without one
+  useEffect(() => {
+    if (!viewerId) return undefined;
+    let mounted = true;
+
+    fetchFollowing(viewerId).then((following) => {
+      if (mounted) setFollowingIds(new Set(following.map((user) => user.id)));
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [viewerId]);
+
+  const query = searchValue.trim();
+
+  // Ask the server once the user pauses typing
+  useEffect(() => {
+    if (!query) return undefined;
+
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      searchUsers(query)
+        .then((results) => {
+          if (!cancelled) setLastSearch({ query, results });
+        })
+        .catch(() => {
+          if (!cancelled) setError('Search failed. Please try again.');
+        });
+    }, SEARCH_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [query]);
 
   const handleToggleFollow = async (userId, isFollowing) => {
     if (!currentUser) {
@@ -32,75 +81,30 @@ function UsersPage({ currentUser, onUserUpdate }) {
     }
 
     try {
-      if (isFollowing) {
-        const response = await unfollowUser(userId);
-        setFollowingIds((prev) => {
-          const update = new Set(prev);
+      const response = isFollowing ? await unfollowUser(userId) : await followUser(userId);
+      setFollowingIds((prev) => {
+        const update = new Set(prev);
+        if (isFollowing) {
           update.delete(userId);
-          return update;
-        });
-        if (onUserUpdate && response?.current_user_stats) {
-          onUserUpdate({ ...currentUser, stats: response.current_user_stats });
-          localStorage.setItem('currentUser', JSON.stringify({ ...currentUser, stats: response.current_user_stats }));
+        } else {
+          update.add(userId);
         }
-      } else {
-        const response = await followUser(userId);
-        setFollowingIds((prev) => new Set(prev).add(userId));
-        if (onUserUpdate && response?.current_user_stats) {
-          onUserUpdate({ ...currentUser, stats: response.current_user_stats });
-          localStorage.setItem('currentUser', JSON.stringify({ ...currentUser, stats: response.current_user_stats }));
-        }
-      }
+        return update;
+      });
+      onUserUpdate?.({ ...currentUser, stats: response.current_user_stats });
     } catch (err) {
       setError(err.message || 'Unable to update follow status.');
     }
   };
 
-  useEffect(() => {
-    async function loadUsersPage() {
-      setLoading(true);
-      setError('');
-
-      const fetchedUsers = await fetchUsers();
-
-      if (fetchedUsers.length === 0) {
-        setError('Could not load users. Please try again later.');
-      }
-
-      const nextPostsByUser = fetchedUsers.reduce((counts, user) => {
-        counts[user.id] = user.postsCount;
-        return counts;
-      }, {});
-
-      setUsers(fetchedUsers);
-      setPostsByUser(nextPostsByUser);
-      setLoading(false);
-    }
-
-    loadUsersPage();
-  }, []);
-
-  useEffect(() => {
-    loadFollowing();
-  }, [currentUser]);
-
-  const filteredUsers = useMemo(() => {
-    const searchText = searchValue.trim().toLowerCase();
-
-    if (!searchText) {
-      return users;
-    }
-
-    return users.filter((user) => 
-      user.email.toLowerCase().includes(searchText) || 
-      (user.name && user.name.toLowerCase().includes(searchText))
-    );
-  }, [searchValue, users]);
-
   const handleSearchChange = (value) => {
     setSearchValue(value);
     setVisibleCount(USERS_PER_PAGE);
   };
+
+  // While a new search is in flight, keep showing the previous results
+  const searchResults = query ? lastSearch?.results ?? null : null;
+  const shownUsers = searchResults ?? users;
 
   return (
     <>
@@ -126,9 +130,15 @@ function UsersPage({ currentUser, onUserUpdate }) {
         </Alert>
       )}
 
-      {!loading && (
+      {!loading && searchResults?.length === 0 && (
+        <Typography color="text.secondary" sx={{ mb: 3 }}>
+          No users match “{lastSearch.query}”.
+        </Typography>
+      )}
+
+      {!loading && shownUsers.length > 0 && (
         <Users
-          users={filteredUsers}
+          users={shownUsers}
           postsByUser={postsByUser}
           visibleCount={visibleCount}
           currentUser={currentUser}

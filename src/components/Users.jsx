@@ -22,13 +22,13 @@ function Users({ users, postsByUser, visibleCount, currentUser, followingIds, on
         sx={{
           borderRadius: 3,
           boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
-          overflow: 'hidden',
+          overflowX: 'auto',
         }}
       >
         <Table>
           <TableHead sx={{ bgcolor: 'primary.main' }}>
             <TableRow>
-              <TableCell sx={{ color: 'primary.contrastText', fontWeight: 700 }}>Email</TableCell>
+              <TableCell sx={{ color: 'primary.contrastText', fontWeight: 700 }}>User</TableCell>
               <TableCell sx={{ color: 'primary.contrastText', fontWeight: 700 }}>Posts</TableCell>
               <TableCell align="right" sx={{ color: 'primary.contrastText', fontWeight: 700 }}>
                 Action

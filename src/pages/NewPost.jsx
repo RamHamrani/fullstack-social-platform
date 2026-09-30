@@ -4,6 +4,7 @@ import {
   Box,
   Button,
   Card,
+  CardActionArea,
   CardContent,
   Snackbar,
   Stack,
@@ -11,7 +12,9 @@ import {
   Typography,
 } from '@mui/material';
 import PostEditor from '../components/PostEditor/index';
-import { API_BASE_URL, BACKEND_BASE_URL } from '../api/api';
+import { ApiError, createPost, fetchPostIdeas } from '../api/api';
+
+const MAX_TITLE_LENGTH = 255;
 
 function NewPost({ currentUser }) {
   const [title, setTitle] = useState('');
@@ -20,7 +23,33 @@ function NewPost({ currentUser }) {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [ideas, setIdeas] = useState(null);
+  const [loadingIdeas, setLoadingIdeas] = useState(false);
+  const [draft, setDraft] = useState(null);
   const fileInputRef = useRef(null);
+
+  const showMessage = (message, error) => {
+    setSnackbarMessage(message);
+    setIsError(error);
+    setSnackbarOpen(true);
+  };
+
+  const loadIdeas = async () => {
+    setLoadingIdeas(true);
+    try {
+      setIdeas(await fetchPostIdeas());
+    } catch (err) {
+      showMessage(err instanceof ApiError ? err.message : 'Unable to contact the server.', true);
+    } finally {
+      setLoadingIdeas(false);
+    }
+  };
+
+  const applyIdea = (idea) => {
+    setTitle(idea.title);
+    setDraft({ html: idea.body });
+    setIdeas(null);
+  };
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0] || null;
@@ -29,52 +58,26 @@ function NewPost({ currentUser }) {
     setImagePreview(file ? URL.createObjectURL(file) : null);
   };
 
+  /** Returns true when the post was published, so the editor knows it can clear itself. */
   const handlePublish = async (content) => {
-    setSnackbarMessage('');
-    setIsError(false);
-
-    if (!currentUser) {
-      setSnackbarMessage('Please login before publishing a post.');
-      setIsError(true);
-      setSnackbarOpen(true);
-      return;
-    }
-
-    // Use FormData instead of JSON so we can include the optional image file
-    const formData = new FormData();
-    formData.append('title', title);
-    formData.append('body', content);
-    if (imageFile) {
-      formData.append('image', imageFile);
+    if (!title.trim()) {
+      showMessage('Please add a title.', true);
+      return false;
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/posts`, {
-        method: 'POST',
-        credentials: 'include',
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setSnackbarMessage(result.error || 'Unable to publish post.');
-        setIsError(true);
-      } else {
-        setSnackbarMessage('Post published successfully.');
-        setIsError(false);
-        setTitle('');
-        setImageFile(null);
-        setImagePreview(null);
-        if (fileInputRef.current) fileInputRef.current.value = '';
-      }
+      await createPost({ title, body: content, image: imageFile });
     } catch (err) {
-      console.error(err);
-      setSnackbarMessage('Unable to contact the server.');
-      setIsError(true);
-    } finally {
-      setSnackbarOpen(true);
+      showMessage(err instanceof ApiError ? err.message : 'Unable to contact the server.', true);
+      return false;
     }
+
+    showMessage('Post published successfully.', false);
+    setTitle('');
+    setImageFile(null);
+    setImagePreview(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    return true;
   };
 
   return (
@@ -104,19 +107,41 @@ function NewPost({ currentUser }) {
               </Alert>
             )}
             <Stack spacing={3}>
+              {currentUser && (
+                <Box>
+                  <Button variant="outlined" onClick={loadIdeas} disabled={loadingIdeas} sx={{ textTransform: 'none' }}>
+                    {loadingIdeas ? 'Thinking…' : 'Suggest a post'}
+                  </Button>
+                  {ideas && (
+                    <Stack spacing={1} sx={{ mt: 2 }}>
+                      {ideas.map((idea) => (
+                        <Card key={idea.text} variant="outlined">
+                          <CardActionArea onClick={() => applyIdea(idea)} aria-label={`Use idea: ${idea.title}`}>
+                            <CardContent sx={{ py: 1.5 }}>
+                              <Typography sx={{ fontWeight: 700 }}>{idea.title}</Typography>
+                              <Typography variant="body2" color="text.secondary">{idea.text}</Typography>
+                            </CardContent>
+                          </CardActionArea>
+                        </Card>
+                      ))}
+                    </Stack>
+                  )}
+                </Box>
+              )}
               <Box>
                 <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Title</Typography>
                 <TextField
                   placeholder="Enter post title..."
                   value={title}
                   onChange={(event) => setTitle(event.target.value)}
+                  slotProps={{ htmlInput: { maxLength: MAX_TITLE_LENGTH } }}
                   fullWidth
                   required
                 />
               </Box>
               <Box>
                 <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>Body</Typography>
-                <PostEditor onSubmit={handlePublish} />
+                <PostEditor onSubmit={handlePublish} draft={draft} disabled={!currentUser} />
               </Box>
               <Box>
                 <Typography sx={{ mb: 1, fontWeight: 800, color: '#374151' }}>
@@ -128,6 +153,7 @@ function NewPost({ currentUser }) {
                   accept="image/jpeg,image/png,image/gif,image/webp"
                   style={{ display: 'none' }}
                   onChange={handleImageChange}
+                  data-testid="image-input"
                 />
                 <Button variant="outlined" onClick={() => fileInputRef.current?.click()}>
                   {imageFile ? 'Change image' : 'Upload image'}

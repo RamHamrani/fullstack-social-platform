@@ -1,121 +1,165 @@
 import { useState } from 'react';
-import { Avatar, Button, Card, CardContent, Typography, Box } from '@mui/material';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Avatar, Box, Button, Card, CardContent, Chip, Divider, IconButton, Link, Tooltip, Typography } from '@mui/material';
+import ChatBubbleOutlineRoundedIcon from '@mui/icons-material/ChatBubbleOutlineRounded';
+import OutlinedFlagRoundedIcon from '@mui/icons-material/OutlinedFlagRounded';
 import { getAvatarUrl, BACKEND_BASE_URL } from '../api/api';
+import { linkHashtags } from '../utils/hashtags';
+import { timeAgo } from '../utils/timeAgo';
+import LikeButton from './LikeButton';
+import CommentsSection from './CommentsSection';
+import ReportDialog from './ReportDialog';
 
-function getTimeAgo(timestamp) {
-  if (!timestamp) {
-    return '';
-  }
+// Posts from before the rich-text editor are plain text and can be long
+const PLAIN_TEXT_PREVIEW_LENGTH = 280;
 
-  const then = new Date(timestamp).getTime();
-  const now = Date.now();
-  const seconds = Math.floor((now - then) / 1000);
-
-  if (seconds < 60) {
-    return 'Just now';
-  }
-
-  if (seconds < 3600) {
-    const minutes = Math.floor(seconds / 60);
-    return `${minutes} minute${minutes === 1 ? '' : 's'} ago`;
-  }
-
-  if (seconds < 86400) {
-    const hours = Math.floor(seconds / 3600);
-    return `${hours} hour${hours === 1 ? '' : 's'} ago`;
-  }
-
-  const days = Math.floor(seconds / 86400);
-  if (days < 7) {
-    return `${days} day${days === 1 ? '' : 's'} ago`;
-  }
-
-  return new Date(timestamp).toLocaleDateString();
-}
-
-function SimplePost({ post }) {
+function SimplePost({ post, currentUser = null }) {
+  const navigate = useNavigate();
   const [expanded, setExpanded] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [commentCount, setCommentCount] = useState(post.commentCount);
+  const [reporting, setReporting] = useState(false);
+  const canReport = Boolean(currentUser) && currentUser.id !== post.userId;
 
   const bodyText = post.body || '';
   const isHtml = bodyText.trim().startsWith('<');
-  const previewText =
-    bodyText.length > 140 ? `${bodyText.slice(0, 140).trim()}...` : bodyText;
+  const isLongPlainText = !isHtml && bodyText.length > PLAIN_TEXT_PREVIEW_LENGTH;
+  const profilePath = `/user-profile/${encodeURIComponent(post.userId)}`;
+
+  // Hashtag links are plain anchors inside the HTML; route them without a full page reload
+  const handleBodyClick = (event) => {
+    const link = event.target.closest('a.pe-hashtag');
+    if (link) {
+      event.preventDefault();
+      navigate(link.getAttribute('href'));
+    }
+  };
 
   return (
     <Card
+      component="article"
       sx={{
-        height: '100%',
         borderRadius: 3,
         boxShadow: '0 10px 30px rgba(15, 23, 42, 0.08)',
       }}
     >
-      <CardContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
+      <CardContent sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+          {/* The name next to it is the accessible link; the avatar is a mouse shortcut */}
           <Avatar
+            component={RouterLink}
+            to={profilePath}
             src={getAvatarUrl(post)}
-            alt={post.userName || post.email}
+            alt=""
+            tabIndex={-1}
+            aria-hidden="true"
           />
-          <Box>
-            <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
-              {post.title}
+          <Box sx={{ minWidth: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Link
+                component={RouterLink}
+                to={profilePath}
+                underline="hover"
+                color="text.primary"
+                sx={{ fontWeight: 700 }}
+              >
+                {post.userName}
+              </Link>
+              {post.isAgent && <Chip label="AI agent" size="small" color="secondary" variant="outlined" />}
+            </Box>
+            <Typography variant="body2" color="text.secondary" noWrap>
+              {post.username}
+              {post.createdAt && ` · ${timeAgo(post.createdAt)}`}
             </Typography>
-            <Typography variant="body2" color="primary" sx={{ fontWeight: 600 }}>
-              {post.email}
-            </Typography>
-            {post.createdAt && (
-              <Typography variant="caption" color="text.secondary">
-                {getTimeAgo(post.createdAt)}
-              </Typography>
-            )}
           </Box>
         </Box>
+
+        <Typography variant="h6" component="h2" sx={{ fontWeight: 700, mb: 1, overflowWrap: 'anywhere' }}>
+          {post.title}
+        </Typography>
+
         {isHtml ? (
           <Box
             sx={{
               mb: 2,
-              flexGrow: 1,
               color: 'text.secondary',
               lineHeight: 1.7,
               fontSize: '1rem',
-              ...(!expanded && {
-                overflow: 'hidden',
-                display: '-webkit-box',
-                WebkitLineClamp: 5,
-                WebkitBoxOrient: 'vertical',
-              }),
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
               '& p': { margin: '0 0 0.5em 0' },
               '& p:last-child': { marginBottom: 0 },
               '& strong, & b': { fontWeight: 700 },
               '& em, & i': { fontStyle: 'italic' },
+              '& u, & .pe-text--underline': { textDecoration: 'underline' },
+              '& s, & .pe-text--strikethrough': { textDecoration: 'line-through' },
               '& a': { color: 'primary.main', textDecoration: 'underline' },
+              '& a.pe-hashtag': { color: 'primary.main', fontWeight: 600, textDecoration: 'none' },
             }}
-            dangerouslySetInnerHTML={{ __html: bodyText }}
+            onClick={handleBodyClick}
+            // Bodies are sanitized by the server (nh3 allowlist) before they are stored
+            dangerouslySetInnerHTML={{ __html: linkHashtags(bodyText) }}
           />
         ) : (
           <Typography
             variant="body1"
             color="text.secondary"
-            sx={{ mb: 2, flexGrow: 1, whiteSpace: 'pre-line', lineHeight: 1.7 }}
+            sx={{ mb: 2, whiteSpace: 'pre-line', lineHeight: 1.7, overflowWrap: 'anywhere' }}
           >
-            {expanded ? bodyText : previewText}
+            {isLongPlainText && !expanded ? `${bodyText.slice(0, PLAIN_TEXT_PREVIEW_LENGTH).trim()}...` : bodyText}
           </Typography>
         )}
+
         {post.image_url && (
           <Box sx={{ mb: 2 }}>
             <img
               src={`${BACKEND_BASE_URL}${post.image_url}`}
               alt="Post attachment"
-              style={{ maxWidth: '100%', borderRadius: 8, objectFit: 'cover' }}
+              style={{ maxWidth: '100%', height: 'auto', borderRadius: 8, objectFit: 'cover' }}
             />
           </Box>
         )}
-        <Button
-          variant="contained"
-          onClick={() => setExpanded((currentValue) => !currentValue)}
-          sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
-        >
-          {expanded ? 'Show Less' : 'Read More'}
-        </Button>
+
+        {isLongPlainText && (
+          <Button
+            variant="text"
+            onClick={() => setExpanded((currentValue) => !currentValue)}
+            sx={{ alignSelf: 'flex-start', textTransform: 'none' }}
+          >
+            {expanded ? 'Show less' : 'Read more'}
+          </Button>
+        )}
+
+        <Divider sx={{ mt: 1 }} />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 1 }}>
+          <LikeButton
+            postId={post.id}
+            initialLiked={post.likedByMe}
+            initialCount={post.likeCount}
+            currentUser={currentUser}
+          />
+          <Button
+            onClick={() => setShowComments((value) => !value)}
+            startIcon={<ChatBubbleOutlineRoundedIcon />}
+            aria-expanded={showComments}
+            aria-label={showComments ? 'Hide comments' : 'Show comments'}
+            sx={{ textTransform: 'none', color: 'text.secondary', minWidth: 0 }}
+          >
+            {commentCount}
+          </Button>
+          {canReport && (
+            <Tooltip title="Report post">
+              <IconButton onClick={() => setReporting(true)} aria-label="Report post" size="small" sx={{ ml: 'auto' }}>
+                <OutlinedFlagRoundedIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+
+        {showComments && (
+          <CommentsSection postId={post.id} currentUser={currentUser} onCountChange={setCommentCount} />
+        )}
+        {reporting && <ReportDialog postId={post.id} onClose={() => setReporting(false)} />}
       </CardContent>
     </Card>
   );

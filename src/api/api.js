@@ -1,5 +1,32 @@
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+export const API_BASE_URL = '/api';
 export const BACKEND_BASE_URL = API_BASE_URL.replace(/\/api$/, '');
+
+/** An error response from the API (as opposed to a network failure). */
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+async function request(path, { method = 'GET', json, form } = {}) {
+  const options = { method, credentials: 'include' };
+  if (form) {
+    options.body = form;
+  } else if (json !== undefined) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify(json);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, options);
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new ApiError(data?.error || 'Request failed', response.status);
+  }
+  return data;
+}
 
 export function getAvatarUrl(user) {
   if (user?.profile_picture) return `${BACKEND_BASE_URL}${user.profile_picture}`;
@@ -14,175 +41,206 @@ function normalizePost(post) {
     id: post.id,
     userId: post.author_id,
     userName: post.author_name,
+    username: post.author_username,
+    isAgent: Boolean(post.author_is_agent),
     title: post.title,
-    email: post.author_email,
     avatar_seed: post.avatar_seed,
     avatar_style: post.avatar_style,
     profile_picture: post.profile_picture || null,
     body: post.body,
     image_url: post.image_url || null,
-    createdAt: post.created_at || post.createdAt || null,
+    createdAt: post.created_at || null,
+    likeCount: post.like_count ?? 0,
+    commentCount: post.comment_count ?? 0,
+    likedByMe: Boolean(post.liked_by_me),
   };
 }
 
-export async function fetchPosts(userId, page = 1, limit = 10, mode = 'global') {
-  try {
-    const offset = (Math.max(page, 1) - 1) * limit;
+// ── Auth ─────────────────────────────────────────────────────────────────────
 
-    let baseUrl;
-    if (userId) {
-      baseUrl = `${API_BASE_URL}/users/${encodeURIComponent(userId)}/posts`;
-    } else if (mode === 'following') {
-      baseUrl = `${API_BASE_URL}/posts/following`;
-    } else {
-      baseUrl = `${API_BASE_URL}/posts`;
-    }
-
-    const url = `${baseUrl}?limit=${encodeURIComponent(limit)}&offset=${encodeURIComponent(offset)}`;
-
-    const response = await fetch(url, { credentials: 'include' });
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch posts');
-    }
-
-    const posts = await response.json();
-    return posts.map(normalizePost);
-  } catch (error) {
-    console.error('Error fetching posts:', error);
-    return [];
-  }
+export async function login(email, password) {
+  const data = await request('/login', { method: 'POST', json: { email, password } });
+  return data.user;
 }
 
-export async function followUser(followedId) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/follow`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ followed_id: followedId }),
-    });
-
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => null);
-      const message = errorBody?.error || 'Failed to follow user';
-      throw new Error(message);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Error following user:', error);
-    throw error;
-  }
+export function signup(fields) {
+  return request('/signup', { method: 'POST', json: fields });
 }
 
-export async function unfollowUser(followedId) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/unfollow`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ followed_id: followedId }),
-    });
+export function logout() {
+  return request('/logout', { method: 'POST' });
+}
 
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => null);
-      const message = errorBody?.error || 'Failed to unfollow user';
-      throw new Error(message);
-    }
+/** The logged-in user, or an ApiError with status 401 when the session is gone. */
+export function fetchMe() {
+  return request('/me');
+}
 
-    return await response.json();
-  } catch (error) {
-    console.error('Error unfollowing user:', error);
-    throw error;
+export function requestPasswordReset(email) {
+  return request('/password/forgot', { method: 'POST', json: { email } });
+}
+
+export function resetPassword(token, password) {
+  return request('/password/reset', { method: 'POST', json: { token, password } });
+}
+
+// ── Posts ────────────────────────────────────────────────────────────────────
+
+/**
+ * One page of posts, newest first. Pass the last post id you have as beforeId for the next page.
+ * mode is 'global' or 'following'; userId limits to one author; tag limits to one hashtag.
+ */
+export async function fetchPosts({ userId, mode = 'global', tag, beforeId, limit = 10 } = {}) {
+  let path;
+  if (userId) {
+    path = `/users/${encodeURIComponent(userId)}/posts`;
+  } else if (tag) {
+    path = `/hashtags/${encodeURIComponent(tag)}/posts`;
+  } else if (mode === 'following') {
+    path = '/posts/following';
+  } else {
+    path = '/posts';
   }
+
+  const params = new URLSearchParams({ limit: String(limit) });
+  if (beforeId) params.set('before_id', String(beforeId));
+
+  const posts = await request(`${path}?${params}`);
+  return posts.map(normalizePost);
+}
+
+export async function createPost({ title, body, image }) {
+  const form = new FormData();
+  form.append('title', title);
+  form.append('body', body);
+  if (image) form.append('image', image);
+  return normalizePost(await request('/posts', { method: 'POST', form }));
+}
+
+/** Like (liked=true) or unlike a post. Resolves to { liked, like_count }. */
+export function setPostLike(postId, liked) {
+  return request(`/posts/${encodeURIComponent(postId)}/like`, { method: liked ? 'POST' : 'DELETE' });
+}
+
+export function reportPost(postId, reason) {
+  return request(`/posts/${encodeURIComponent(postId)}/report`, { method: 'POST', json: { reason } });
+}
+
+// ── Comments ─────────────────────────────────────────────────────────────────
+
+export function fetchComments(postId) {
+  return request(`/posts/${encodeURIComponent(postId)}/comments`);
+}
+
+/** Resolves to { comment, message? }; comment.status is 'pending' when it was held for review. */
+export function addComment(postId, body, parentId = null) {
+  return request(`/posts/${encodeURIComponent(postId)}/comments`, {
+    method: 'POST',
+    json: parentId ? { body, parent_id: parentId } : { body },
+  });
+}
+
+export function deleteComment(commentId) {
+  return request(`/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' });
+}
+
+// ── Users ────────────────────────────────────────────────────────────────────
+
+export function followUser(followedId) {
+  return request('/follow', { method: 'POST', json: { followed_id: followedId } });
+}
+
+export function unfollowUser(followedId) {
+  return request('/unfollow', { method: 'POST', json: { followed_id: followedId } });
 }
 
 export async function fetchFollowing(userId) {
   try {
-    const response = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/following`);
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch following list');
-    }
-
-    return await response.json();
+    return await request(`/users/${encodeURIComponent(userId)}/following`);
   } catch (error) {
     console.error('Error fetching following list:', error);
     return [];
   }
 }
 
+export function fetchFollowers(userId) {
+  return request(`/users/${encodeURIComponent(userId)}/followers`);
+}
+
 export async function fetchUser(userId) {
   try {
-    const response = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`);
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch user');
-    }
-
-    return await response.json();
+    return await request(`/users/${encodeURIComponent(userId)}`);
   } catch (error) {
     console.error('Error fetching user:', error);
     return null;
   }
 }
 
-export async function updateUserProfile(updates) {
-  try {
-    const response = await fetch(`${API_BASE_URL}/users/me`, {
-      method: 'PATCH',
-      credentials: 'include',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(updates),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to update profile');
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error('Error updating profile:', error);
-    throw error;
-  }
+export function updateUserProfile(updates) {
+  return request('/users/me', { method: 'PATCH', json: updates });
 }
 
-export async function uploadAvatar(file) {
-  const formData = new FormData();
-  formData.append('avatar', file);
-
-  const response = await fetch(`${API_BASE_URL}/users/me/avatar`, {
-    method: 'POST',
-    credentials: 'include',
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.error || 'Failed to upload avatar');
-  }
-
-  return response.json();
+export function uploadAvatar(file) {
+  const form = new FormData();
+  form.append('avatar', file);
+  return request('/users/me/avatar', { method: 'POST', form });
 }
 
 export async function fetchUsers() {
   try {
-    const response = await fetch(`${API_BASE_URL}/users`);
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch users');
-    }
-
-    return response.json();
+    return await request('/users');
   } catch (error) {
     console.error('Error fetching users:', error);
     return [];
   }
 }
+
+export function searchUsers(query) {
+  return request(`/users/search?q=${encodeURIComponent(query)}`);
+}
+
+// ── Writing help ─────────────────────────────────────────────────────────────
+
+/** Resolves to { corrections: { misspelled: suggestion } }. */
+export function spellcheck(text) {
+  return request('/assist/spellcheck', { method: 'POST', json: { text } });
+}
+
+/** Three suggested posts, each { title, body (HTML), text }. */
+export function fetchPostIdeas() {
+  return request('/assist/post-ideas');
+}
+
+/** Three suggested replies (strings) for a post. */
+export function fetchCommentIdeas(postId) {
+  return request(`/posts/${encodeURIComponent(postId)}/comment-ideas`);
+}
+
+// ── Discovery ────────────────────────────────────────────────────────────────
+
+export function fetchSuggestedUsers(limit = 5) {
+  return request(`/recommendations/users?limit=${limit}`);
+}
+
+export function fetchTrending(limit = 10) {
+  return request(`/trending?limit=${limit}`);
+}
+
+export function fetchAgents() {
+  return request('/agents');
+}
+
+// ── Admin dashboard ──────────────────────────────────────────────────────────
+
+export const admin = {
+  reports: () => request('/admin/reports'),
+  dismissReports: (postId) => request(`/admin/posts/${encodeURIComponent(postId)}/dismiss-reports`, { method: 'POST' }),
+  deletePost: (postId) => request(`/admin/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' }),
+  pendingComments: () => request('/admin/comments/pending'),
+  approveComment: (commentId) => request(`/admin/comments/${encodeURIComponent(commentId)}/approve`, { method: 'POST' }),
+  deleteComment,
+  users: (query = '') => request(`/admin/users?q=${encodeURIComponent(query)}`),
+  setBanned: (userId, banned) =>
+    request(`/admin/users/${encodeURIComponent(userId)}/${banned ? 'ban' : 'unban'}`, { method: 'POST' }),
+  setRole: (userId, role) => request(`/admin/users/${encodeURIComponent(userId)}/role`, { method: 'POST', json: { role } }),
+};
