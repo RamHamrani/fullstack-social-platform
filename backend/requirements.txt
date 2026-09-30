@@ -2,5 +2,9 @@ flask
 flask-cors
 mysql-connector-python
 python-dotenv
-requests
 bcrypt
+nh3
+pyspellchecker
+better-profanity
+vaderSentiment
+gunicorn

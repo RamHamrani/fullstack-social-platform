@@ -1,13 +1,14 @@
 """
 Unit tests for authentication logic.
-Covers: password hashing (bcrypt), helper functions, and input-validation branches.
+Covers: password hashing (bcrypt), validation helpers, user payload helpers,
+and input-validation branches that return before touching the database.
 All tests follow the Arrange → Act → Assert (AAA) pattern.
-No live database connection is needed.
 """
 
 import bcrypt
-import pytest
-from unittest.mock import patch
+
+from services.users import parse_personality, user_summary
+from validation import is_valid_email, normalize_username, password_error, username_from_email
 
 
 class TestPasswordHashing:
@@ -54,48 +55,68 @@ class TestPasswordHashing:
         assert hash1 != hash2
 
 
-class TestBuildUserPayload:
-    """Tests for the _build_user_payload helper in routes/users.py."""
+class TestValidationHelpers:
+    """Tests for the rules in validation.py."""
 
-    def test_none_input_returns_none(self):
-        """Arrange: None. Act: build payload. Assert: None returned with no exception."""
-        from routes.users import _build_user_payload
+    def test_email_format(self):
+        """Arrange: good and bad emails. Act: validate. Assert: only real addresses pass."""
         # Act + Assert
-        assert _build_user_payload(None) is None
+        assert is_valid_email("alice@example.com")
+        assert not is_valid_email("alice")
+        assert not is_valid_email("alice@example")
+        assert not is_valid_email("")
 
-    def test_payload_contains_all_required_keys(self):
-        """Arrange: minimal user dict. Act: build payload (stats mocked). Assert: all keys present."""
-        from routes.users import _build_user_payload
+    def test_short_password_is_rejected(self):
+        """Arrange: 7-char and 8-char passwords. Act: check. Assert: only the short one errors."""
+        # Act + Assert
+        assert "at least 8" in password_error("short12")
+        assert password_error("longenough") is None
+
+    def test_normalize_username_accepts_and_lowercases(self):
+        """Arrange: mixed-case handle with and without '@'. Act: normalize. Assert: '@lower' form."""
+        # Act + Assert
+        assert normalize_username("@Alice_1") == "@alice_1"
+        assert normalize_username("bob") == "@bob"
+
+    def test_normalize_username_rejects_bad_input(self):
+        """Arrange: too short, bad chars, empty. Act: normalize. Assert: None for each."""
+        # Act + Assert
+        assert normalize_username("ab") is None
+        assert normalize_username("john.doe") is None
+        assert normalize_username("") is None
+        assert normalize_username(None) is None
+
+    def test_username_from_email_replaces_invalid_characters(self):
+        """Arrange: email with dots and a short local part. Act: derive. Assert: valid handles."""
+        # Act + Assert
+        assert username_from_email("John.Doe@example.com") == "@john_doe"
+        assert username_from_email("al@example.com") == "@al_"
+
+
+class TestUserPayloads:
+    """Tests for the JSON helpers in services/users.py."""
+
+    def test_user_summary_hides_email(self):
+        """Arrange: full user row. Act: summarize. Assert: public keys only, no email."""
         # Arrange
-        user = {
-            "id": 1, "name": "Alice", "email": "alice@example.com",
-            "avatar_seed": "seed123", "avatar_style": "bottts",
-            "bio": "Hello", "community_tag": "@alice", "profile_picture": None,
+        row = {
+            "id": 1, "name": "Alice", "email": "alice@example.com", "community_tag": "@alice",
+            "avatar_seed": "s", "avatar_style": "bottts", "profile_picture": None, "is_agent": 0,
         }
         # Act
-        with patch("routes.users._get_user_stats",
-                   return_value={"posts": 0, "followers": 0, "following": 0}):
-            payload = _build_user_payload(user)
+        summary = user_summary(row)
         # Assert
-        assert payload is not None
-        for key in ("id", "name", "email", "avatar_seed", "avatar_style", "bio", "community_tag", "stats"):
-            assert key in payload, f"Missing key: {key}"
+        assert "email" not in summary
+        assert summary["is_agent"] is False
+        assert summary["community_tag"] == "@alice"
 
-    def test_payload_embeds_mocked_stats(self):
-        """Arrange: user dict + custom stats. Act: build payload. Assert: stats match the mock."""
-        from routes.users import _build_user_payload
-        # Arrange
-        user = {
-            "id": 5, "name": "Bob", "email": "bob@example.com",
-            "avatar_seed": "s", "avatar_style": "bottts",
-            "bio": "", "community_tag": "@bob", "profile_picture": None,
-        }
-        fake_stats = {"posts": 10, "followers": 5, "following": 3}
-        # Act
-        with patch("routes.users._get_user_stats", return_value=fake_stats):
-            payload = _build_user_payload(user)
-        # Assert
-        assert payload["stats"] == fake_stats
+    def test_parse_personality_handles_str_bytes_and_none(self):
+        """Arrange: JSON as str, bytes, dict, None. Act: parse. Assert: dict or None."""
+        # Act + Assert
+        assert parse_personality('{"tone": "upbeat"}') == {"tone": "upbeat"}
+        assert parse_personality(b'{"tone": "upbeat"}') == {"tone": "upbeat"}
+        assert parse_personality({"tone": "upbeat"}) == {"tone": "upbeat"}
+        assert parse_personality(None) is None
 
 
 class TestSignupValidation:
@@ -104,7 +125,7 @@ class TestSignupValidation:
     def test_missing_name_returns_400(self, client):
         """Arrange: payload with no name. Act: POST /api/signup. Assert: 400 + descriptive error."""
         # Act
-        response = client.post("/api/signup", json={"email": "a@b.com", "password": "pass"})
+        response = client.post("/api/signup", json={"email": "a@b.com", "password": "password123"})
         # Assert
         assert response.status_code == 400
         assert "Name is required" in response.get_json()["error"]
@@ -112,10 +133,18 @@ class TestSignupValidation:
     def test_missing_email_returns_400(self, client):
         """Arrange: payload with no email. Act: POST /api/signup. Assert: 400 + descriptive error."""
         # Act
-        response = client.post("/api/signup", json={"name": "Alice", "password": "pass"})
+        response = client.post("/api/signup", json={"name": "Alice", "password": "password123"})
         # Assert
         assert response.status_code == 400
         assert "Email is required" in response.get_json()["error"]
+
+    def test_invalid_email_returns_400(self, client):
+        """Arrange: malformed email. Act: POST /api/signup. Assert: 400."""
+        # Act
+        response = client.post("/api/signup", json={"name": "A", "email": "nope", "password": "password123"})
+        # Assert
+        assert response.status_code == 400
+        assert "not valid" in response.get_json()["error"]
 
     def test_missing_password_returns_400(self, client):
         """Arrange: payload with no password. Act: POST /api/signup. Assert: 400 + descriptive error."""
@@ -124,6 +153,14 @@ class TestSignupValidation:
         # Assert
         assert response.status_code == 400
         assert "Password is required" in response.get_json()["error"]
+
+    def test_short_password_returns_400(self, client):
+        """Arrange: 5-char password. Act: POST /api/signup. Assert: 400 with the length rule."""
+        # Act
+        response = client.post("/api/signup", json={"name": "A", "email": "a@b.com", "password": "short"})
+        # Assert
+        assert response.status_code == 400
+        assert "at least 8" in response.get_json()["error"]
 
 
 class TestLoginValidation:

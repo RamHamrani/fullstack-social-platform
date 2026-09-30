@@ -1,19 +1,27 @@
-"""Users API routes."""
+"""User accounts: signup, login, profiles, search, and follows."""
 
 import os
 import uuid
 from pathlib import Path
-from flask import Blueprint, request, jsonify, make_response
-from mysql.connector import Error
-from db import open_connection
+
 import bcrypt
-import secrets
-import random
+from flask import Blueprint, jsonify, make_response, request
+from mysql.connector import Error
+
+from auth import (USER_COLUMNS, clear_session_cookie, create_session, get_current_user,
+                  login_required, set_session_cookie)
+from db import db_cursor, random_avatar
+from services import ServiceError
+from services.social import follow, unfollow
+from services.users import (SUMMARY_COLUMNS, private_profile, public_profile, resolve_username,
+                            user_stats, user_summary)
+from validation import MAX_BIO_LENGTH, MAX_NAME_LENGTH, is_valid_email, password_error
 
 UPLOADS_DIR = Path(__file__).resolve().parents[1] / "uploads" / "avatars"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "gif", "webp"}
 MAX_AVATAR_BYTES = 5 * 1024 * 1024  # 5 MB
+SEARCH_LIMIT = 20
 
 users_bp = Blueprint('users', __name__, url_prefix='/api')
 
@@ -23,159 +31,74 @@ def _bad_request(message):
     return jsonify({"error": message}), 400
 
 
-def get_user_from_session():
-    """Look up a user by their session cookie. Returns the full user payload dict or None."""
-    session_id = request.cookies.get('session_id')
-    if not session_id:
-        return None
+def _clean_name(value):
+    name = (value or '').strip()
+    if not name:
+        raise ServiceError('Name is required')
+    if len(name) > MAX_NAME_LENGTH:
+        raise ServiceError(f'Name must be at most {MAX_NAME_LENGTH} characters')
+    return name
 
-    conn = None
-    cursor = None
 
+def _clean_bio(value):
+    bio = (value or '').strip()
+    if len(bio) > MAX_BIO_LENGTH:
+        raise ServiceError(f'Bio must be at most {MAX_BIO_LENGTH} characters')
+    return bio
+
+
+def _target_user_id(payload):
     try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute(
-            """
-            SELECT u.id, u.name, u.email, u.avatar_seed, u.avatar_style, u.bio, u.community_tag, u.profile_picture
-            FROM sessions s
-            JOIN users u ON s.user_id = u.id
-            WHERE s.session_id = %s
-            """,
-            (session_id,)
-        )
-        return _build_user_payload(cursor.fetchone())
-
-    except Error:
-        return None
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
-
-def _get_user_stats(user_id):
-    """Return post count, follower count, and following count for a given user."""
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT COUNT(*) AS posts FROM posts WHERE author_id = %s",
-            (user_id,)
-        )
-        posts = cursor.fetchone().get('posts', 0)
-
-        cursor.execute(
-            "SELECT COUNT(*) AS followers FROM follows WHERE followed_id = %s",
-            (user_id,)
-        )
-        followers = cursor.fetchone().get('followers', 0)
-
-        cursor.execute(
-            "SELECT COUNT(*) AS following FROM follows WHERE follower_id = %s",
-            (user_id,)
-        )
-        following = cursor.fetchone().get('following', 0)
-
-        return {
-            'posts': posts or 0,
-            'followers': followers or 0,
-            'following': following or 0,
-        }
-
-    except Error:
-        return {'posts': 0, 'followers': 0, 'following': 0}
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
-
-def _build_user_payload(user):
-    """Build the standard user response dict including stats. Returns None if user is None."""
-    if not user:
-        return None
-
-    return {
-        'id': user.get('id'),
-        'name': user.get('name'),
-        'email': user.get('email'),
-        'avatar_seed': user.get('avatar_seed'),
-        'avatar_style': user.get('avatar_style'),
-        'profile_picture': user.get('profile_picture') or None,
-        'bio': user.get('bio') or '',
-        'community_tag': user.get('community_tag') or '',
-        'stats': _get_user_stats(user.get('id')),
-    }
+        return int(payload.get('followed_id'))
+    except (TypeError, ValueError):
+        raise ServiceError('followed_id must be an integer')
 
 
 @users_bp.route('/signup', methods=['POST'])
 def signup():
-    """Signup a new user."""
+    """Create a new account."""
     data = request.get_json(silent=True) or {}
 
-    name = (data.get('name') or '').strip()
-    community_tag = (data.get('community_tag') or '').strip()
-    bio = (data.get('bio') or '').strip()
     email = (data.get('email') or '').strip().lower()
     password = data.get('password') or ''
 
-    if not name:
-        return _bad_request('Name is required')
+    name = _clean_name(data.get('name'))
     if not email:
         return _bad_request('Email is required')
+    if not is_valid_email(email):
+        return _bad_request('Email address is not valid')
     if not password:
         return _bad_request('Password is required')
-
-    if not community_tag and email:
-        community_tag = f"@{email.split('@')[0]}"
+    weak = password_error(password)
+    if weak:
+        return _bad_request(weak)
+    bio = _clean_bio(data.get('bio'))
 
     hashed_password = bcrypt.hashpw(password.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
+    avatar_seed, avatar_style = random_avatar()
 
-    # assign a random DiceBear avatar seed and style
-    styles = ["identicon", "initials", "bottts", "pixel-art", "avataaars", "jdenticon", "adventurer"]
-    avatar_seed = secrets.token_hex(8)
-    avatar_style = random.choice(styles)
-
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor()
-
-        cursor.execute(
-            "INSERT INTO users (name, community_tag, bio, email, password, avatar_seed, avatar_style) VALUES (%s, %s, %s, %s, %s, %s, %s)",
-            (name, community_tag, bio, email, hashed_password, avatar_seed, avatar_style)
-        )
-
+    with db_cursor(dictionary=True) as (conn, cursor):
+        community_tag = resolve_username(cursor, data.get('community_tag'), email)
+        try:
+            cursor.execute(
+                """
+                INSERT INTO users (name, community_tag, bio, email, password, avatar_seed, avatar_style)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
+                """,
+                (name, community_tag, bio, email, hashed_password, avatar_seed, avatar_style)
+            )
+        except Error as err:
+            if getattr(err, 'errno', None) == 1062:
+                return jsonify({"error": "Email already exists"}), 409
+            raise
         conn.commit()
 
-        return jsonify({"message": "User created successfully"}), 201
-
-    except Error as err:
-        if getattr(err, 'errno', None) == 1062:
-            return jsonify({"error": "Email already exists"}), 409
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    return jsonify({"message": "User created successfully"}), 201
 
 
 @users_bp.route('/login', methods=['POST'])
 def login():
-    """Login a user and create a session."""
+    """Log a user in and set the session cookie."""
     data = request.get_json(silent=True) or {}
 
     email = (data.get('email') or '').strip().lower()
@@ -186,49 +109,22 @@ def login():
     if not password:
         return _bad_request('Password is required')
 
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT id, name, email, password, avatar_seed, avatar_style, bio, community_tag, profile_picture FROM users WHERE email = %s",
-            (email,)
-        )
-
+    with db_cursor(dictionary=True) as (conn, cursor):
+        cursor.execute(f"SELECT {USER_COLUMNS}, u.password FROM users u WHERE u.email = %s", (email,))
         user = cursor.fetchone()
 
         if not user or not bcrypt.checkpw(password.encode('utf-8'), user['password'].encode('utf-8')):
             return jsonify({"error": "Invalid email or password"}), 401
+        if user['is_banned']:
+            return jsonify({"error": "Account suspended"}), 403
 
-        session_id = secrets.token_hex(32)
-        cursor.execute(
-            """
-            INSERT INTO sessions (user_id, session_id)
-            VALUES (%s, %s)
-            ON DUPLICATE KEY UPDATE session_id = VALUES(session_id)
-            """,
-            (user['id'], session_id)
-        )
+        session_id = create_session(cursor, user['id'])
         conn.commit()
+        payload = private_profile(cursor, user)
 
-        response = make_response(jsonify({
-            "message": "Login successful",
-            "user": _build_user_payload(user),
-        }))
-        response.set_cookie('session_id', session_id, httponly=True, samesite='Lax', secure=False)
-        return response
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    response = make_response(jsonify({"message": "Login successful", "user": payload}))
+    set_session_cookie(response, session_id)
+    return response
 
 
 @users_bp.route('/logout', methods=['POST'])
@@ -238,306 +134,152 @@ def logout():
     if not session_id:
         return _bad_request('No session cookie')
 
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor()
+    with db_cursor() as (conn, cursor):
         cursor.execute("DELETE FROM sessions WHERE session_id = %s", (session_id,))
         conn.commit()
 
-        response = make_response(jsonify({"message": "Logout successful"}))
-        response.delete_cookie('session_id', samesite='Lax')
-        return response
+    response = make_response(jsonify({"message": "Logout successful"}))
+    clear_session_cookie(response)
+    return response
 
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
 
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
+@users_bp.route('/me', methods=['GET'])
+@login_required
+def get_me():
+    """Return the logged-in user. The frontend calls this on load to validate its stored session."""
+    with db_cursor(dictionary=True) as (_conn, cursor):
+        return jsonify(private_profile(cursor, get_current_user()))
 
 
 @users_bp.route('/users/search', methods=['GET'])
 def search_users():
-    """Search users by name or email. Accepts query param ?q=<text>."""
-    text = request.args.get('q', '').strip()
+    """Search users by username (@handle) or display name. Accepts ?q=<text>."""
+    text = request.args.get('q', '').strip().lstrip('@')
+    if not text:
+        return jsonify([])
 
-    conn = None
-    cursor = None
+    # Escape LIKE wildcards: underscores are common in usernames
+    escaped = text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    contains = f"%{escaped}%"
+    prefix = f"@{escaped}%"
 
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
+    with db_cursor(dictionary=True) as (_conn, cursor):
         cursor.execute(
-            """
-            SELECT id, name, email, avatar_seed, avatar_style
-            FROM users
-            WHERE name LIKE %s OR email LIKE %s
-            ORDER BY name ASC, email ASC
+            f"""
+            SELECT {SUMMARY_COLUMNS}
+            FROM users u
+            WHERE u.is_banned = FALSE AND (u.community_tag LIKE %s OR u.name LIKE %s)
+            ORDER BY u.community_tag LIKE %s DESC, u.name ASC
+            LIMIT %s
             """,
-            (f"%{text}%", f"%{text}%")
+            (contains, contains, prefix, SEARCH_LIMIT)
         )
-
-        return jsonify(cursor.fetchall())
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+        return jsonify([user_summary(row) for row in cursor.fetchall()])
 
 
 @users_bp.route('/follow', methods=['POST'])
+@login_required
 def follow_user():
-    """Follow another user. Requires authentication via session cookie."""
-    payload = request.get_json(silent=True) or {}
-    current_user = get_user_from_session()
+    """Follow another user."""
+    current_user = get_current_user()
+    followed_id = _target_user_id(request.get_json(silent=True) or {})
 
-    if not current_user:
-        return jsonify({"error": "Authentication required"}), 401
-
-    followed_id = payload.get('followed_id')
-    try:
-        followed_id = int(followed_id)
-    except (TypeError, ValueError):
-        return _bad_request('followed_id must be an integer')
-
-    if current_user['id'] == followed_id:
-        return _bad_request('You cannot follow yourself')
-
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor()
-
-        cursor.execute(
-            "SELECT id FROM users WHERE id = %s",
-            (followed_id,)
-        )
-        if cursor.fetchone() is None:
-            return jsonify({"error": "User to follow not found"}), 404
-
-        cursor.execute(
-            "INSERT INTO follows (follower_id, followed_id) VALUES (%s, %s)",
-            (current_user['id'], followed_id)
-        )
+    with db_cursor(dictionary=True) as (conn, cursor):
+        follow(cursor, current_user['id'], followed_id)
         conn.commit()
-
         return jsonify({
             "message": "Followed successfully",
-            "current_user_stats": _get_user_stats(current_user['id']),
-            "target_user_stats": _get_user_stats(followed_id),
+            "current_user_stats": user_stats(cursor, current_user['id']),
+            "target_user_stats": user_stats(cursor, followed_id),
         }), 201
-
-    except Error as err:
-        if getattr(err, 'errno', None) == 1062:
-            return jsonify({"error": "Already following this user"}), 409
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
 
 
 @users_bp.route('/unfollow', methods=['POST'])
+@login_required
 def unfollow_user():
-    """Unfollow a user the current user is following. Requires authentication via session cookie."""
-    payload = request.get_json(silent=True) or {}
-    current_user = get_user_from_session()
+    """Unfollow a user the current user is following."""
+    current_user = get_current_user()
+    followed_id = _target_user_id(request.get_json(silent=True) or {})
 
-    if not current_user:
-        return jsonify({"error": "Authentication required"}), 401
-
-    followed_id = payload.get('followed_id')
-    try:
-        followed_id = int(followed_id)
-    except (TypeError, ValueError):
-        return _bad_request('followed_id must be an integer')
-
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor()
-
-        cursor.execute(
-            "DELETE FROM follows WHERE follower_id = %s AND followed_id = %s",
-            (current_user['id'], followed_id)
-        )
+    with db_cursor(dictionary=True) as (conn, cursor):
+        unfollow(cursor, current_user['id'], followed_id)
         conn.commit()
-
-        if cursor.rowcount == 0:
-            return jsonify({"error": "Not following this user"}), 404
-
         return jsonify({
             "message": "Unfollowed successfully",
-            "current_user_stats": _get_user_stats(current_user['id']),
-            "target_user_stats": _get_user_stats(followed_id),
+            "current_user_stats": user_stats(cursor, current_user['id']),
+            "target_user_stats": user_stats(cursor, followed_id),
         })
 
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
 
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+def _follow_list(user_id, join_column, filter_column):
+    with db_cursor(dictionary=True) as (_conn, cursor):
+        cursor.execute("SELECT id FROM users WHERE id = %s", (user_id,))
+        if cursor.fetchone() is None:
+            return jsonify({"error": "User not found"}), 404
+
+        cursor.execute(
+            f"""
+            SELECT {SUMMARY_COLUMNS}
+            FROM users u
+            JOIN follows f ON u.id = f.{join_column}
+            WHERE f.{filter_column} = %s
+            ORDER BY f.created_at DESC
+            """,
+            (user_id,)
+        )
+        return jsonify([user_summary(row) for row in cursor.fetchall()])
 
 
 @users_bp.route('/users/<int:user_id>/followers', methods=['GET'])
 def get_user_followers(user_id):
-    """Return the list of users who follow the given user."""
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT id FROM users WHERE id = %s",
-            (user_id,)
-        )
-        if cursor.fetchone() is None:
-            return jsonify({"error": "User not found"}), 404
-
-        cursor.execute(
-            """
-            SELECT u.id, u.name, u.email, u.avatar_seed, u.avatar_style, f.created_at AS followed_at
-            FROM users u
-            JOIN follows f ON u.id = f.follower_id
-            WHERE f.followed_id = %s
-            ORDER BY f.created_at DESC
-            """,
-            (user_id,)
-        )
-
-        return jsonify(cursor.fetchall())
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    """Return the users who follow the given user."""
+    return _follow_list(user_id, 'follower_id', 'followed_id')
 
 
 @users_bp.route('/users/<int:user_id>/following', methods=['GET'])
 def get_user_following(user_id):
-    """Return the list of users that the given user follows."""
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT id FROM users WHERE id = %s",
-            (user_id,)
-        )
-        if cursor.fetchone() is None:
-            return jsonify({"error": "User not found"}), 404
-
-        cursor.execute(
-            """
-            SELECT u.id, u.name, u.email, u.avatar_seed, u.avatar_style, f.created_at AS followed_at
-            FROM users u
-            JOIN follows f ON u.id = f.followed_id
-            WHERE f.follower_id = %s
-            ORDER BY f.created_at DESC
-            """,
-            (user_id,)
-        )
-
-        return jsonify(cursor.fetchall())
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    """Return the users the given user follows."""
+    return _follow_list(user_id, 'followed_id', 'follower_id')
 
 
 @users_bp.route('/users/me', methods=['PATCH'])
+@login_required
 def update_current_user():
-    """Update the logged-in user's profile fields (name, bio, community_tag). Requires authentication."""
+    """Update the logged-in user's name, bio, or username."""
     payload = request.get_json(silent=True) or {}
-    current_user = get_user_from_session()
-
-    if not current_user:
-        return jsonify({"error": "Authentication required"}), 401
+    current_user = get_current_user()
 
     updates = {}
     if 'name' in payload:
-        name = (payload.get('name') or '').strip()
-        if not name:
-            return _bad_request('Name is required')
-        updates['name'] = name
+        updates['name'] = _clean_name(payload.get('name'))
     if 'bio' in payload:
-        updates['bio'] = payload.get('bio') or ''
-    if 'community_tag' in payload:
-        updates['community_tag'] = (payload.get('community_tag') or '').strip()
+        updates['bio'] = _clean_bio(payload.get('bio'))
 
-    if not updates:
-        return jsonify({"message": "No changes provided"}), 200
+    with db_cursor(dictionary=True) as (conn, cursor):
+        if 'community_tag' in payload:
+            requested = (payload.get('community_tag') or '').strip()
+            if not requested:
+                return _bad_request('Username is required')
+            updates['community_tag'] = resolve_username(
+                cursor, requested, current_user['email'], exclude_user_id=current_user['id']
+            )
 
-    assignments = ", ".join(f"{key} = %s" for key in updates.keys())
-    values = list(updates.values())
-    values.append(current_user['id'])
+        if updates:
+            assignments = ", ".join(f"{key} = %s" for key in updates)
+            cursor.execute(
+                f"UPDATE users SET {assignments} WHERE id = %s",
+                (*updates.values(), current_user['id'])
+            )
+            conn.commit()
 
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            f"UPDATE users SET {assignments} WHERE id = %s",
-            values
-        )
-        conn.commit()
-
-        updated_user = {**current_user, **updates}
-        return jsonify(updated_user)
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+        return jsonify(private_profile(cursor, {**current_user, **updates}))
 
 
 @users_bp.route('/users/me/avatar', methods=['POST'])
+@login_required
 def upload_avatar():
-    """Upload a profile picture for the logged-in user. Accepts multipart/form-data with an 'avatar' file field."""
-    current_user = get_user_from_session()
-
-    if not current_user:
-        return jsonify({"error": "Authentication required"}), 401
+    """Upload a profile picture (multipart/form-data field 'avatar')."""
+    current_user = get_current_user()
 
     if 'avatar' not in request.files:
         return _bad_request('No file provided')
@@ -557,144 +299,58 @@ def upload_avatar():
         return _bad_request('File too large. Maximum size is 5 MB.')
 
     filename = f"{current_user['id']}_{uuid.uuid4().hex}.{ext}"
-
-    # Remove old avatar file if present
-    old_picture = current_user.get('profile_picture')
-    if old_picture:
-        old_filename = old_picture.split('/')[-1]
-        old_path = UPLOADS_DIR / old_filename
-        if old_path.exists():
-            old_path.unlink()
-
     save_path = UPLOADS_DIR / filename
     file.save(str(save_path))
-
     profile_picture = f"/uploads/avatars/{filename}"
 
-    conn = None
-    cursor = None
-
     try:
-        conn = open_connection()
-        cursor = conn.cursor()
-        cursor.execute(
-            "UPDATE users SET profile_picture = %s WHERE id = %s",
-            (profile_picture, current_user['id'])
-        )
-        conn.commit()
-
-        updated_user = {**current_user, 'profile_picture': profile_picture}
-        return jsonify(updated_user)
-
-    except Error as err:
+        with db_cursor(dictionary=True) as (conn, cursor):
+            cursor.execute(
+                "UPDATE users SET profile_picture = %s WHERE id = %s",
+                (profile_picture, current_user['id'])
+            )
+            conn.commit()
+            payload = private_profile(cursor, {**current_user, 'profile_picture': profile_picture})
+    except Error:
         save_path.unlink(missing_ok=True)
-        return jsonify({"error": str(err)}), 500
+        raise
 
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+    # Remove the previous upload only once the new one is saved
+    old_picture = current_user.get('profile_picture')
+    if old_picture:
+        (UPLOADS_DIR / old_picture.split('/')[-1]).unlink(missing_ok=True)
+
+    return jsonify(payload)
 
 
 @users_bp.route('/users', methods=['GET'])
 def get_users():
-    """Get all users with their post counts."""
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
+    """List every active user with their post count."""
+    with db_cursor(dictionary=True) as (_conn, cursor):
         cursor.execute(
-            """
-            SELECT
-                u.id,
-                u.name,
-                u.email,
-                u.avatar_seed,
-                u.avatar_style,
-                u.profile_picture,
-                COUNT(p.id) AS postsCount
+            f"""
+            SELECT {SUMMARY_COLUMNS}, COUNT(p.id) AS postsCount
             FROM users u
             LEFT JOIN posts p ON p.author_id = u.id
-            GROUP BY u.id, u.name, u.email, u.avatar_seed, u.avatar_style, u.profile_picture
-            ORDER BY u.name ASC, u.email ASC
+            WHERE u.is_banned = FALSE
+            GROUP BY u.id
+            ORDER BY u.name ASC, u.id ASC
             """
         )
-
-        return jsonify(cursor.fetchall())
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
-
-
-@users_bp.route('/users/by-email/<email>', methods=['GET'])
-def get_user_by_email(email):
-    """Return a user's profile by their email address."""
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT id, name, email, avatar_seed, avatar_style, bio, community_tag, profile_picture FROM users WHERE email = %s",
-            (email,)
-        )
-
-        user = cursor.fetchone()
-
-        if not user:
-            return jsonify({"error": "User not found"}), 404
-
-        return jsonify(_build_user_payload(user))
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+        return jsonify([
+            {**user_summary(row), "postsCount": int(row['postsCount'])}
+            for row in cursor.fetchall()
+        ])
 
 
 @users_bp.route('/users/<int:user_id>', methods=['GET'])
 def get_user(user_id):
-    """Return a user's profile by their numeric ID."""
-    conn = None
-    cursor = None
-
-    try:
-        conn = open_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT id, name, email, avatar_seed, avatar_style, bio, community_tag, profile_picture FROM users WHERE id = %s",
-            (user_id,)
-        )
-
+    """Return a user's public profile by numeric ID."""
+    with db_cursor(dictionary=True) as (_conn, cursor):
+        cursor.execute(f"SELECT {USER_COLUMNS} FROM users u WHERE u.id = %s", (user_id,))
         user = cursor.fetchone()
 
         if not user:
             return jsonify({"error": "User not found"}), 404
 
-        return jsonify(_build_user_payload(user))
-
-    except Error as err:
-        return jsonify({"error": str(err)}), 500
-
-    finally:
-        if cursor:
-            cursor.close()
-        if conn and conn.is_connected():
-            conn.close()
+        return jsonify(public_profile(cursor, user))
