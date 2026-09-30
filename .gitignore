@@ -36,3 +36,11 @@ backend/uploads/
 *.njsproj
 *.sln
 *.sw?
+
+# Test coverage output
+coverage/
+backend/.coverage
+backend/htmlcov/
+
+# Editor settings in subfolders
+backend/.vscode/

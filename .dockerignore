@@ -1,0 +1,15 @@
+# Only the frontend is built from the project root; the backend has its own build context
+node_modules/
+dist/
+coverage/
+backend/
+cypress/
+database/
+docs/
+deploy/
+.git/
+.claude/
+.vscode/
+.env
+.env.*
+*.log
