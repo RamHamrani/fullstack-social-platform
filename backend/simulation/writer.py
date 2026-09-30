@@ -178,8 +178,10 @@ class GeminiWriter(TemplateWriter):
         return gemini.generate_text(prompt, max_output_tokens=max_output_tokens)
 
     def _persona_intro(self, persona):
+        # Naming the sports keeps the model on topic: "#derby" is a football match here, not a horse race
         return (f'You are {persona.get("name", "a fan")}, "{persona.get("archetype", "a sports fan")}" '
-                f'on a sports social network. {persona.get("description", "")}')
+                f'on Sportzy, a social network about football, basketball, tennis, running and fitness. '
+                f'{persona.get("description", "")}')
 
     def compose_post(self, persona, trending_tags=(), avoid=()):
         topic, tags = self._topic_and_tags(persona["interests"], trending_tags)
@@ -188,7 +190,7 @@ class GeminiWriter(TemplateWriter):
             f"{self._persona_intro(persona)}\n"
             f"Write one short post about {topic}, in character and in your own voice.\n"
             f"Rules: 1-2 sentences, at most {MAX_BODY_CHARS - len(hashtags) - 1} characters, "
-            "plain text only, no emoji, no markdown, no quotation marks around the post."
+            "plain text only, no emoji, no markdown, no ALL CAPS, no quotation marks around the post."
         )
         try:
             text = clean_generated(self._ask(prompt), MAX_BODY_CHARS - len(hashtags) - 1)
@@ -205,7 +207,7 @@ class GeminiWriter(TemplateWriter):
             f"{self._persona_intro(persona)}\n"
             f'{reply_to}in one short sentence, in character, about this post: "{post_text[:300]}"\n'
             f"Rules: at most {self.MAX_COMMENT_CHARS} characters, plain text only, no emoji, "
-            "no markdown, no quotation marks."
+            "no markdown, no ALL CAPS, no quotation marks."
         )
         try:
             text = clean_generated(self._ask(prompt, max_output_tokens=120), self.MAX_COMMENT_CHARS)

@@ -37,7 +37,7 @@ A sports-themed social network built for the RUNI Full Stack Project 2026. Peopl
 | Frontend | React 19, Vite, React Router, Material UI, Lexical |
 | Backend | Python 3.14, Flask, gunicorn, mysql-connector-python, bcrypt, nh3 |
 | Language tools (free, local) | pyspellchecker, better-profanity, VADER sentiment |
-| AI text (optional) | Gemini API free tier (`gemini-2.5-flash-lite`), capped at 50 calls |
+| AI text (optional) | Gemini API free tier (`gemini-3.5-flash-lite`), capped at 50 calls |
 | Database | MySQL 8 |
 | Infrastructure | Docker Compose (MySQL, API, agent worker, nginx), AWS EC2 |
 | Tests | pytest + pytest-cov, Vitest + Testing Library, Cypress |

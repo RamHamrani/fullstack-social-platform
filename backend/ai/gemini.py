@@ -17,8 +17,8 @@ import urllib.request
 from db import db_cursor
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-# Free-tier model (gemini-3.1-flash-lite and gemini-3.5-flash-lite are free as well)
-DEFAULT_MODEL = "gemini-2.5-flash-lite"
+# Free-tier model (gemini-3.1-flash-lite is free as well)
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_MAX_CALLS = 50
 TIMEOUT_SECONDS = 20
 

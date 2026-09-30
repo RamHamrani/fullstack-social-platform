@@ -21,7 +21,7 @@ from simulation.writer import GeminiWriter, TemplateWriter, clean_generated, get
 def api_key(monkeypatch, db):
     """Configure a key (and an empty budget table) without touching the real API."""
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash-lite")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     monkeypatch.setenv("AI_MAX_CALLS", "50")
 
 
@@ -98,7 +98,7 @@ class TestBudget:
         monkeypatch.delenv("GEMINI_MODEL", raising=False)
         monkeypatch.delenv("AI_MAX_CALLS", raising=False)
         # Act + Assert
-        assert gemini.model_name() == "gemini-2.5-flash-lite"
+        assert gemini.model_name() == "gemini-3.5-flash-lite"
         assert gemini.max_calls() == 50
         monkeypatch.setenv("AI_MAX_CALLS", "not-a-number")
         assert gemini.max_calls() == 50
@@ -116,7 +116,7 @@ class TestRequest:
         request = urlopen.call_args.args[0]
         body = json.loads(request.data)
         assert text == "Hello"
-        assert request.full_url.endswith("/models/gemini-2.5-flash-lite:generateContent")
+        assert request.full_url.endswith("/models/gemini-3.5-flash-lite:generateContent")
         assert request.get_header("X-goog-api-key") == "test-key"
         assert body["contents"][0]["parts"][0]["text"] == "Write a post"
         assert body["generationConfig"]["maxOutputTokens"] == 123
