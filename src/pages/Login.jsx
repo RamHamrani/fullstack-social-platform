@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Box, Button, Card, CardContent, Divider, Stack, TextField, Typography } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
-import { API_BASE_URL } from '../api/api';
+import { Alert, Box, Button, Card, CardContent, Divider, Link, Stack, TextField, Typography } from '@mui/material';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { ApiError, login } from '../api/api';
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState('');
@@ -9,6 +9,7 @@ function Login({ onLogin }) {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const notice = useLocation().state?.message;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -22,34 +23,10 @@ function Login({ onLogin }) {
     setIsLoading(true);
 
     try {
-      const response = await fetch(`${API_BASE_URL}/login`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setError(result.error || 'Login failed.');
-        return;
-      }
-
-      onLogin({
-        email: result.user.email,
-        name: result.user.name,
-        id: result.user.id,
-        avatar_seed: result.user.avatar_seed,
-        avatar_style: result.user.avatar_style,
-        profile_picture: result.user.profile_picture,
-        stats: result.user.stats,
-        bio: result.user.bio,
-        community_tag: result.user.community_tag,
-      });
+      onLogin(await login(email, password));
       navigate('/');
-    } catch {
-      setError('Unable to contact the server.');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to contact the server.');
     } finally {
       setIsLoading(false);
     }
@@ -73,6 +50,7 @@ function Login({ onLogin }) {
           <Typography variant="body2" align="center" color="text.secondary" sx={{ mb: 5 }}>
             Sign in to your account
           </Typography>
+          {notice && <Alert severity="success" sx={{ mb: 3 }}>{notice}</Alert>}
           <Stack component="form" spacing={2.5} onSubmit={handleSubmit}>
             <Box>
               <Typography sx={{ mb: 1, fontWeight: 800, color: '#4b5563' }}>Email</Typography>
@@ -94,6 +72,9 @@ function Login({ onLogin }) {
                 fullWidth
               />
             </Box>
+            <Link component={RouterLink} to="/forgot-password" variant="body2" sx={{ alignSelf: 'flex-end' }}>
+              Forgot password?
+            </Link>
             {error && (
               <Typography color="error" variant="body2" sx={{ textAlign: 'center' }}>
                 {error}

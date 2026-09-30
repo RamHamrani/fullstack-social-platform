@@ -266,3 +266,42 @@
   color: var(--pe-hashtag);
   font-weight: 600;
 }
+
+.pe-toolbar-status {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+/* ─── Phones (below MUI's sm breakpoint) ─────────────────────────────── */
+@media (max-width: 599.98px) {
+  .pe-toolbar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  /* Comfortable touch targets */
+  .pe-toolbar-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  .pe-toolbar-status {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* 16px text stops iOS Safari from zooming in when the editor is focused */
+  .pe-input,
+  .pe-placeholder {
+    font-size: 16px;
+  }
+
+  .pe-footer {
+    justify-content: space-between;
+  }
+
+  .pe-submit {
+    padding: 10px 24px;
+  }
+}

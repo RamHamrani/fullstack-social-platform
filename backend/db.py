@@ -1,14 +1,14 @@
-"""Database connection, initialization, and seeding logic."""
+"""Database connection, table creation, and idempotent schema migrations."""
 
+import datetime
 import os
-from pathlib import Path
-import bcrypt
-import mysql.connector
-import requests
-from dotenv import load_dotenv
-from mysql.connector import Error
-import secrets
 import random
+import secrets
+from contextlib import contextmanager
+from pathlib import Path
+
+import mysql.connector
+from dotenv import load_dotenv
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT_DIR / ".env")
@@ -18,12 +18,40 @@ DB_SETTINGS = {
     "user": os.getenv("DB_USER", "root"),
     "password": os.getenv("DB_PASSWORD", "1234"),
     "database": os.getenv("DB_NAME", "hw2"),
+    # Every connection works in UTC so TIMESTAMP values and NOW() agree across servers
+    "time_zone": "+00:00",
 }
+
+AVATAR_STYLES = ["identicon", "initials", "bottts", "pixel-art", "avataaars", "jdenticon", "adventurer"]
 
 
 def open_connection():
     """Open and return a MySQL database connection."""
     return mysql.connector.connect(**DB_SETTINGS)
+
+
+@contextmanager
+def db_cursor(dictionary=False):
+    """Yield (connection, cursor) and always close both afterwards."""
+    conn = open_connection()
+    cursor = conn.cursor(dictionary=dictionary)
+    try:
+        yield conn, cursor
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def to_iso_utc(value):
+    """Serialize a naive UTC datetime from MySQL as ISO-8601 with a 'Z' suffix."""
+    if isinstance(value, datetime.datetime):
+        return value.replace(tzinfo=None).isoformat(timespec="seconds") + "Z"
+    return value
+
+
+def random_avatar():
+    """Return a random (seed, style) pair for a DiceBear avatar."""
+    return secrets.token_hex(8), random.choice(AVATAR_STYLES)
 
 
 def _open_server_connection():
@@ -47,6 +75,18 @@ def ensure_database_exists():
     finally:
         cursor.close()
         conn.close()
+
+
+def _table_exists(cursor, table_name):
+    cursor.execute(
+        """
+        SELECT COUNT(*)
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s
+        """,
+        (DB_SETTINGS["database"], table_name)
+    )
+    return cursor.fetchone()[0] > 0
 
 
 def _column_exists(cursor, table_name, column_name):
@@ -73,251 +113,247 @@ def _index_exists(cursor, table_name, index_name):
     return cursor.fetchone()[0] > 0
 
 
-def _foreign_key_exists(cursor, table_name, constraint_name):
+def _add_column_if_missing(cursor, table_name, column_name, definition):
+    if not _column_exists(cursor, table_name, column_name):
+        cursor.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {definition}")
+
+
+def _create_index_if_missing(cursor, table_name, index_name, columns, unique=False):
+    if not _index_exists(cursor, table_name, index_name):
+        kind = "UNIQUE INDEX" if unique else "INDEX"
+        cursor.execute(f"CREATE {kind} {index_name} ON {table_name} ({columns})")
+
+
+def _migrate_users(cursor):
     cursor.execute(
         """
-        SELECT COUNT(*)
-        FROM information_schema.TABLE_CONSTRAINTS
-        WHERE TABLE_SCHEMA = %s
-          AND TABLE_NAME = %s
-          AND CONSTRAINT_NAME = %s
-          AND CONSTRAINT_TYPE = 'FOREIGN KEY'
-        """,
-        (DB_SETTINGS["database"], table_name, constraint_name)
+        CREATE TABLE IF NOT EXISTS users (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(255) NOT NULL,
+            email VARCHAR(255) NOT NULL UNIQUE,
+            password VARCHAR(255) NOT NULL
+        )
+        """
     )
-    return cursor.fetchone()[0] > 0
+    _add_column_if_missing(cursor, "users", "avatar_seed", "VARCHAR(255)")
+    _add_column_if_missing(cursor, "users", "avatar_style", "VARCHAR(64)")
+    _add_column_if_missing(cursor, "users", "community_tag", "VARCHAR(255)")
+    _add_column_if_missing(cursor, "users", "bio", "TEXT")
+    _add_column_if_missing(cursor, "users", "profile_picture", "VARCHAR(512)")
+    _add_column_if_missing(cursor, "users", "role", "ENUM('user', 'admin') NOT NULL DEFAULT 'user'")
+    _add_column_if_missing(cursor, "users", "is_banned", "BOOLEAN NOT NULL DEFAULT FALSE")
+    _add_column_if_missing(cursor, "users", "is_agent", "BOOLEAN NOT NULL DEFAULT FALSE")
+    _add_column_if_missing(cursor, "users", "personality", "JSON NULL")
+
+    if not _index_exists(cursor, "users", "email"):
+        cursor.execute("ALTER TABLE users ADD UNIQUE INDEX email (email)")
+
+    cursor.execute("SELECT id FROM users WHERE avatar_seed IS NULL OR avatar_seed = ''")
+    for (user_id,) in cursor.fetchall():
+        cursor.execute(
+            "UPDATE users SET avatar_seed = %s, avatar_style = %s WHERE id = %s",
+            (*random_avatar(), user_id)
+        )
+
+    cursor.execute("UPDATE users SET bio = '' WHERE bio IS NULL")
+
+    # Usernames (community_tag) become validated and unique; normalize existing rows once
+    if not _index_exists(cursor, "users", "uq_users_community_tag"):
+        from validation import normalize_username, username_from_email
+
+        cursor.execute("SELECT id, email, community_tag FROM users ORDER BY id")
+        taken = set()
+        for user_id, email, tag in cursor.fetchall():
+            handle = normalize_username(tag) or username_from_email(email or f"user{user_id}")
+            suffix = 1
+            base = handle
+            while handle in taken:
+                ending = f"_{user_id}" if suffix == 1 else f"_{user_id}_{suffix}"
+                handle = f"@{base[1:][:30 - len(ending)]}{ending}"
+                suffix += 1
+            taken.add(handle)
+            cursor.execute("UPDATE users SET community_tag = %s WHERE id = %s", (handle, user_id))
+        cursor.execute("CREATE UNIQUE INDEX uq_users_community_tag ON users (community_tag)")
+
+
+def _migrate_sessions(cursor):
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sessions (
+            session_id VARCHAR(255) NOT NULL PRIMARY KEY,
+            user_id INT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            expires_at DATETIME NOT NULL,
+            INDEX idx_sessions_user_id (user_id),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+        """
+    )
+
+    # Older databases allowed one session per user and had no expiry
+    if not _column_exists(cursor, "sessions", "expires_at"):
+        cursor.execute("ALTER TABLE sessions ADD COLUMN expires_at DATETIME NULL")
+        cursor.execute("UPDATE sessions SET expires_at = DATE_ADD(created_at, INTERVAL 7 DAY)")
+        cursor.execute("ALTER TABLE sessions MODIFY expires_at DATETIME NOT NULL")
+    if _index_exists(cursor, "sessions", "user_id"):
+        _create_index_if_missing(cursor, "sessions", "idx_sessions_user_id", "user_id")
+        cursor.execute("ALTER TABLE sessions DROP INDEX user_id")
+    if not _index_exists(cursor, "sessions", "PRIMARY"):
+        cursor.execute("ALTER TABLE sessions ADD PRIMARY KEY (session_id)")
+    if _index_exists(cursor, "sessions", "idx_sessions_session_id"):
+        cursor.execute("DROP INDEX idx_sessions_session_id ON sessions")
+
+
+def _migrate_posts(cursor):
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS posts (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            author_id INT NOT NULL,
+            title VARCHAR(255) NOT NULL,
+            body LONGTEXT NOT NULL,
+            image_url VARCHAR(512),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            CONSTRAINT fk_posts_author
+                FOREIGN KEY (author_id) REFERENCES users(id)
+                ON DELETE CASCADE
+        )
+        """
+    )
+    _add_column_if_missing(cursor, "posts", "created_at", "TIMESTAMP DEFAULT CURRENT_TIMESTAMP")
+    _add_column_if_missing(cursor, "posts", "image_url", "VARCHAR(512)")
+    _create_index_if_missing(cursor, "posts", "idx_posts_author_id", "author_id")
+    _create_index_if_missing(cursor, "posts", "idx_posts_created_at", "created_at")
+
+
+def _create_social_tables(cursor):
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS follows (
+            follower_id INT NOT NULL,
+            followed_id INT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (follower_id, followed_id),
+            FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE,
+            CHECK (follower_id != followed_id)
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS likes (
+            user_id INT NOT NULL,
+            post_id INT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (user_id, post_id),
+            INDEX idx_likes_post_id (post_id),
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS comments (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            post_id INT NOT NULL,
+            author_id INT NOT NULL,
+            parent_id INT NULL,
+            body VARCHAR(500) NOT NULL,
+            status ENUM('visible', 'pending') NOT NULL DEFAULT 'visible',
+            moderation_reason VARCHAR(255) NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_comments_post_created (post_id, created_at),
+            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+            FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS reports (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            post_id INT NOT NULL,
+            reporter_id INT NOT NULL,
+            reason VARCHAR(500) NOT NULL,
+            status ENUM('open', 'dismissed') NOT NULL DEFAULT 'open',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            resolved_by INT NULL,
+            resolved_at DATETIME NULL,
+            UNIQUE KEY uq_reports_post_reporter (post_id, reporter_id),
+            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+            FOREIGN KEY (reporter_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL
+        )
+        """
+    )
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS password_resets (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            token_hash CHAR(64) NOT NULL UNIQUE,
+            expires_at DATETIME NOT NULL,
+            used_at DATETIME NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+        """
+    )
+
+
+def _create_ai_usage(cursor):
+    """One row counting Gemini API calls, so the free-tier budget is shared by every process."""
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ai_usage (
+            id         TINYINT NOT NULL PRIMARY KEY,
+            calls_used INT NOT NULL DEFAULT 0,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        )
+        """
+    )
+    cursor.execute("INSERT IGNORE INTO ai_usage (id, calls_used) VALUES (1, 0)")
+
+
+def _migrate_post_content(cursor):
+    is_upgrade = not _table_exists(cursor, "post_hashtags")
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS post_hashtags (
+            post_id INT NOT NULL,
+            tag VARCHAR(64) NOT NULL,
+            PRIMARY KEY (post_id, tag),
+            INDEX idx_post_hashtags_tag (tag),
+            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
+        )
+        """
+    )
+    if is_upgrade:
+        # Posts written before sanitizing existed may hold unsafe HTML; clean them and index their tags once
+        from services.posts import sanitize_html, save_hashtags
+
+        cursor.execute("SELECT id, body FROM posts")
+        for post_id, body in cursor.fetchall():
+            clean_body = sanitize_html(body)
+            if clean_body != body:
+                cursor.execute("UPDATE posts SET body = %s WHERE id = %s", (clean_body, post_id))
+            save_hashtags(cursor, post_id, clean_body)
 
 
 def init_database():
-    """Create and upgrade database tables used by the app."""
+    """Create and upgrade every table the app uses. Safe to run repeatedly."""
     ensure_database_exists()
-    conn = open_connection()
-    cursor = conn.cursor()
 
-    try:
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS users (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                name VARCHAR(255) NOT NULL,
-                email VARCHAR(255) NOT NULL UNIQUE,
-                password VARCHAR(255) NOT NULL
-            )
-            """
-        )
-
-        # Ensure avatar columns exist for persistent DiceBear avatars
-        if not _column_exists(cursor, "users", "avatar_seed"):
-            cursor.execute(
-                "ALTER TABLE users ADD COLUMN avatar_seed VARCHAR(255)"
-            )
-
-        if not _column_exists(cursor, "users", "avatar_style"):
-            cursor.execute(
-                "ALTER TABLE users ADD COLUMN avatar_style VARCHAR(64)"
-            )
-
-        if not _column_exists(cursor, "users", "community_tag"):
-            cursor.execute(
-                "ALTER TABLE users ADD COLUMN community_tag VARCHAR(255)"
-            )
-
-        if not _column_exists(cursor, "users", "bio"):
-            cursor.execute(
-                "ALTER TABLE users ADD COLUMN bio TEXT"
-            )
-
-        if not _column_exists(cursor, "users", "profile_picture"):
-            cursor.execute(
-                "ALTER TABLE users ADD COLUMN profile_picture VARCHAR(512)"
-            )
-
-        if not _column_exists(cursor, "users", "password"):
-            cursor.execute(
-                "ALTER TABLE users ADD COLUMN password VARCHAR(255)"
-            )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS sessions (
-                user_id INT NOT NULL UNIQUE,
-                session_id VARCHAR(255) NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            )
-            """
-        )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS posts (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                author_id INT NOT NULL,
-                title VARCHAR(255) NOT NULL,
-                body LONGTEXT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                CONSTRAINT fk_posts_author
-                    FOREIGN KEY (author_id) REFERENCES users(id)
-                    ON DELETE CASCADE
-            )
-            """
-        )
-
-        cursor.execute(
-            """
-            CREATE TABLE IF NOT EXISTS follows (
-                follower_id INT NOT NULL,
-                followed_id INT NOT NULL,
-                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (follower_id, followed_id),
-                FOREIGN KEY (follower_id) REFERENCES users(id) ON DELETE CASCADE,
-                FOREIGN KEY (followed_id) REFERENCES users(id) ON DELETE CASCADE,
-                CHECK (follower_id != followed_id)
-            )
-            """
-        )
-
-        if not _column_exists(cursor, "posts", "created_at"):
-            cursor.execute(
-                """
-                ALTER TABLE posts
-                ADD COLUMN created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                """
-            )
-
-        if not _column_exists(cursor, "posts", "image_url"):
-            cursor.execute(
-                "ALTER TABLE posts ADD COLUMN image_url VARCHAR(512)"
-            )
-
-        if not _index_exists(cursor, "users", "email"):
-            cursor.execute("ALTER TABLE users ADD UNIQUE INDEX email (email)")
-
-        if not _index_exists(cursor, "posts", "idx_posts_author_id"):
-            cursor.execute("CREATE INDEX idx_posts_author_id ON posts (author_id)")
-
-        if not _index_exists(cursor, "sessions", "idx_sessions_session_id"):
-            cursor.execute("CREATE INDEX idx_sessions_session_id ON sessions (session_id)")
-
-        if not _foreign_key_exists(cursor, "posts", "fk_posts_author"):
-            cursor.execute(
-                """
-                ALTER TABLE posts
-                ADD CONSTRAINT fk_posts_author
-                FOREIGN KEY (author_id) REFERENCES users(id)
-                ON DELETE CASCADE
-                """
-            )
-
+    with db_cursor() as (conn, cursor):
+        _migrate_users(cursor)
+        _migrate_sessions(cursor)
+        _migrate_posts(cursor)
+        _create_social_tables(cursor)
+        _create_ai_usage(cursor)
+        _migrate_post_content(cursor)
         conn.commit()
-        print("Database tables initialized successfully.")
 
-        # Backfill avatar_seed and avatar_style for existing users without them
-        try:
-            cursor.execute("SELECT id FROM users WHERE avatar_seed IS NULL OR avatar_seed = ''")
-            rows = cursor.fetchall()
-            if rows:
-                styles = ["identicon", "initials", "bottts", "pixel-art", "avataaars", "jdenticon", "adventurer"]
-                for (user_id,) in rows:
-                    seed = secrets.token_hex(8)
-                    style = random.choice(styles)
-                    cursor.execute(
-                        "UPDATE users SET avatar_seed = %s, avatar_style = %s WHERE id = %s",
-                        (seed, style, user_id)
-                    )
-                conn.commit()
-                print(f"Backfilled avatar for {len(rows)} users.")
-        except Error:
-            # non-critical; continue
-            pass
-
-        # Backfill profile template fields for users who are missing them
-        try:
-            cursor.execute(
-                "SELECT id, email, community_tag, bio FROM users WHERE community_tag IS NULL OR community_tag = '' OR bio IS NULL"
-            )
-            rows = cursor.fetchall()
-            if rows:
-                for user_id, email, community_tag, bio in rows:
-                    updates = []
-                    values = []
-
-                    if not community_tag:
-                        default_tag = f"@{email.split('@')[0]}" if email else ''
-                        updates.append("community_tag = %s")
-                        values.append(default_tag)
-
-                    if bio is None:
-                        updates.append("bio = %s")
-                        values.append('')
-
-                    if updates:
-                        values.append(user_id)
-                        cursor.execute(
-                            f"UPDATE users SET {', '.join(updates)} WHERE id = %s",
-                            tuple(values)
-                        )
-                conn.commit()
-                print(f"Backfilled profile template for {len(rows)} users.")
-        except Error:
-            # non-critical; continue
-            pass
-    except Error as err:
-        print(f"Database initialization error: {err}")
-    finally:
-        cursor.close()
-        conn.close()
-
-
-def seed_database():
-    """Seed database with sample data from JSONPlaceholder API."""
-    conn = open_connection()
-    cursor = conn.cursor()
-
-    seed_password = bcrypt.hashpw(b"seed-password", bcrypt.gensalt()).decode("utf-8")
-
-    try:
-        users = requests.get("https://jsonplaceholder.typicode.com/users", timeout=15).json()
-
-        for api_user in users:
-            # assign a random avatar seed and style for each seeded user
-            styles = ["identicon", "initials", "bottts", "pixel-art", "avataaars", "jdenticon", "adventurer"]
-            avatar_seed = secrets.token_hex(8)
-            avatar_style = random.choice(styles)
-
-            cursor.execute(
-                """
-                INSERT INTO users (name, email, password, avatar_seed, avatar_style)
-                VALUES (%s, %s, %s, %s, %s)
-                ON DUPLICATE KEY UPDATE name = VALUES(name)
-                """,
-                (api_user["name"], api_user["email"], seed_password, avatar_seed, avatar_style)
-            )
-
-            cursor.execute(
-                "SELECT id FROM users WHERE email = %s",
-                (api_user["email"],)
-            )
-            local_user_id = cursor.fetchone()[0]
-
-            posts = requests.get(
-                f"https://jsonplaceholder.typicode.com/posts?userId={api_user['id']}",
-                timeout=15
-            ).json()
-
-            for post in posts:
-                cursor.execute(
-                    """
-                    INSERT INTO posts (title, body, author_id)
-                    VALUES (%s, %s, %s)
-                    """,
-                    (post["title"], post["body"], local_user_id)
-                )
-
-        conn.commit()
-        print(f"Seed completed: {len(users)} users with posts were added.")
-    except Error as err:
-        print(f"Seed error: {err}")
-    finally:
-        cursor.close()
-        conn.close()
+    print("Database tables initialized successfully.")

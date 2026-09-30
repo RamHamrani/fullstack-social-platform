@@ -33,6 +33,12 @@ describe('Authentication flow', () => {
       body: { message: 'Login successful', user },
     }).as('login');
 
+    // The app confirms a stored login with /api/me when a page loads
+    cy.intercept('GET', '**/api/me', {
+      statusCode: 200,
+      body: user,
+    }).as('me');
+
     // Stub the fetchUser call that Profile.jsx makes on mount
     cy.intercept('GET', `**/api/users/${user.id}`, {
       statusCode: 200,
@@ -62,13 +68,16 @@ describe('Authentication flow', () => {
     cy.contains('button', 'Sign Up').click();
     cy.wait('@signup');
 
-    // After signup the app redirects to /login
+    // After signup the app redirects to /login. Wait for the login form itself: the signup form
+    // (with an identical email field) stays on screen until the login page's code has loaded.
     cy.url().should('include', '/login');
+    cy.contains('h1', 'Welcome Back').should('be.visible');
 
     // ── 2. Log In ─────────────────────────────────────────────────────────────
     cy.get('input[placeholder="you@example.com"]').type(user.email);
     cy.get('input[type="password"]').type('password123');
-    cy.contains('button', 'Login').click();
+    // The top bar also has a "Login" button, so use the form's submit button
+    cy.get('main').contains('button', 'Login').click();
     cy.wait('@login');
 
     // After login the app redirects away from /login

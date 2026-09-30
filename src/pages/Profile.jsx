@@ -1,92 +1,48 @@
 import { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { Box, Button, Typography } from '@mui/material';
 import UserProfileCard from '../components/UserProfileCard';
-import { updateUserProfile, uploadAvatar, fetchUser, BACKEND_BASE_URL, getAvatarUrl } from '../api/api';
+import FollowListDialog from '../components/FollowListDialog';
+import { updateUserProfile, uploadAvatar, fetchUser, getAvatarUrl } from '../api/api';
 
-function Profile({ currentUser, onUserUpdate }) {
-  const [profileData, setProfileData] = useState({
-    name: '',
-    communityTag: '',
-    bio: '',
-    profileImage: '',
-    stats: { posts: '-', followers: '-', following: '-' },
-    achievements: [],
-  });
+const EMPTY_STATS = { posts: '-', followers: '-', following: '-' };
+
+function formFromUser(user) {
+  return {
+    name: user.name || '',
+    communityTag: user.community_tag || '',
+    bio: user.bio || '',
+  };
+}
+
+function ProfileEditor({ currentUser, onUserUpdate }) {
+  const [form, setForm] = useState(() => formFromUser(currentUser));
+  const [stats, setStats] = useState(currentUser.stats || EMPTY_STATS);
   const [isEditing, setIsEditing] = useState(false);
   const [saveState, setSaveState] = useState({ saving: false, error: '', success: '' });
+  const [followDialog, setFollowDialog] = useState(null);
 
+  // Counts change as other people follow this user, so always show fresh ones
   useEffect(() => {
-    if (!currentUser?.id) return;
-
+    let mounted = true;
     fetchUser(currentUser.id).then((freshUser) => {
-      const stats = freshUser?.stats || currentUser?.stats || { posts: '-', followers: '-', following: '-' };
-      setProfileData({
-        name: currentUser?.name || currentUser?.email || '',
-        communityTag:
-          currentUser?.community_tag ||
-          (currentUser?.email ? `@${currentUser.email.split('@')[0]}` : ''),
-        bio: currentUser?.bio || '',
-        profileImage: getAvatarUrl(currentUser),
-        stats,
-        achievements: Array.isArray(currentUser?.achievements) ? currentUser.achievements : [],
-      });
+      if (mounted && freshUser) setStats(freshUser.stats);
     });
-
-    setSaveState({ saving: false, error: '', success: '' });
-    setIsEditing(false);
-  }, [currentUser]);
+    return () => {
+      mounted = false;
+    };
+  }, [currentUser.id]);
 
   const handleFieldChange = (field, value) => {
-    setProfileData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleAchievementChange = (index, field, value) => {
-    setProfileData((prev) => ({
-      ...prev,
-      achievements: prev.achievements.map((achievement, idx) =>
-        idx === index ? { ...achievement, [field]: value } : achievement
-      ),
-    }));
-  };
-
-  const handleAddAchievement = () => {
-    setProfileData((prev) => ({
-      ...prev,
-      achievements: [
-        ...prev.achievements,
-        {
-          id: `new-${Date.now()}`,
-          title: '',
-          subtitle: '',
-          iconType: 'Gold Medalist',
-        },
-      ],
-    }));
-  };
-
-  const handleRemoveAchievement = (index) => {
-    setProfileData((prev) => ({
-      ...prev,
-      achievements: prev.achievements.filter((_, idx) => idx !== index),
-    }));
+    setForm((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleAvatarChange = async (file) => {
-    if (!currentUser) return;
-
     setSaveState({ saving: true, error: '', success: '' });
 
     try {
       const updated = await uploadAvatar(file);
-      const mergedUser = { ...currentUser, profile_picture: updated.profile_picture };
-      onUserUpdate(mergedUser);
-      localStorage.setItem('currentUser', JSON.stringify(mergedUser));
-      setProfileData((prev) => ({
-        ...prev,
-        profileImage: updated.profile_picture
-          ? `${BACKEND_BASE_URL}${updated.profile_picture}`
-          : prev.profileImage,
-      }));
+      onUserUpdate({ ...currentUser, profile_picture: updated.profile_picture });
       setSaveState({ saving: false, error: '', success: 'Photo updated.' });
     } catch (error) {
       setSaveState({ saving: false, error: error?.message || 'Unable to upload photo.', success: '' });
@@ -94,15 +50,13 @@ function Profile({ currentUser, onUserUpdate }) {
   };
 
   const handleSave = async () => {
-    if (!currentUser) return;
-
     setSaveState({ saving: true, error: '', success: '' });
 
     try {
       const updated = await updateUserProfile({
-        name: profileData.name.trim(),
-        bio: profileData.bio.trim(),
-        community_tag: profileData.communityTag.trim(),
+        name: form.name.trim(),
+        bio: form.bio.trim(),
+        community_tag: form.communityTag.trim(),
       });
 
       const mergedUser = {
@@ -111,9 +65,8 @@ function Profile({ currentUser, onUserUpdate }) {
         bio: updated.bio,
         community_tag: updated.community_tag,
       };
-
       onUserUpdate(mergedUser);
-      localStorage.setItem('currentUser', JSON.stringify(mergedUser));
+      setForm(formFromUser(mergedUser));
       setSaveState({ saving: false, error: '', success: 'Profile saved successfully.' });
       setIsEditing(false);
     } catch (error) {
@@ -126,35 +79,28 @@ function Profile({ currentUser, onUserUpdate }) {
   };
 
   const handleCancel = () => {
-    if (!currentUser) return;
     setIsEditing(false);
     setSaveState({ saving: false, error: '', success: '' });
-    setProfileData((prev) => ({
-      ...prev,
-      name: currentUser.name || currentUser.email || '',
-      communityTag:
-        currentUser.community_tag ||
-        (currentUser.email ? `@${currentUser.email.split('@')[0]}` : ''),
-      bio: currentUser.bio || '',
-    }));
+    setForm(formFromUser(currentUser));
   };
 
   return (
     <Box sx={{ display: 'grid', justifyItems: 'center', py: { xs: 2, md: 6 } }}>
       <Box sx={{ width: '100%', maxWidth: 1080, px: { xs: 1, md: 0 } }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3, gap: 2, flexWrap: 'wrap' }}>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
+          <Typography variant="h5" component="h1" sx={{ fontWeight: 700 }}>
             Profile
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-            <Button
-              variant={isEditing ? 'outlined' : 'contained'}
-              onClick={() => setIsEditing((prev) => !prev)}
-              disabled={!currentUser}
-              sx={{ textTransform: 'none', fontWeight: 700 }}
-            >
-              {isEditing ? 'Editing profile' : 'Edit profile'}
-            </Button>
+            {!isEditing && (
+              <Button
+                variant="contained"
+                onClick={() => setIsEditing(true)}
+                sx={{ textTransform: 'none', fontWeight: 700 }}
+              >
+                Edit profile
+              </Button>
+            )}
             {isEditing && (
               <>
                 <Button
@@ -189,17 +135,36 @@ function Profile({ currentUser, onUserUpdate }) {
         ) : null}
 
         <UserProfileCard
-          {...profileData}
+          {...form}
+          stats={stats}
+          profileImage={getAvatarUrl(currentUser)}
           isEditing={isEditing}
           onFieldChange={handleFieldChange}
-          onAchievementChange={handleAchievementChange}
-          onAddAchievement={handleAddAchievement}
-          onRemoveAchievement={handleRemoveAchievement}
           onAvatarChange={handleAvatarChange}
+          onShowFollowers={() => setFollowDialog('followers')}
+          onShowFollowing={() => setFollowDialog('following')}
         />
+        <FollowListDialog userId={currentUser.id} kind={followDialog} onClose={() => setFollowDialog(null)} />
       </Box>
     </Box>
   );
+}
+
+function Profile({ currentUser, onUserUpdate }) {
+  if (!currentUser) {
+    return (
+      <Box sx={{ py: 8, textAlign: 'center' }}>
+        <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+          Log in to see and edit your profile.
+        </Typography>
+        <Button component={RouterLink} to="/login" variant="contained" sx={{ textTransform: 'none' }}>
+          Log in
+        </Button>
+      </Box>
+    );
+  }
+
+  return <ProfileEditor key={currentUser.id} currentUser={currentUser} onUserUpdate={onUserUpdate} />;
 }
 
 export default Profile;

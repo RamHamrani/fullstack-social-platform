@@ -1,4 +1,4 @@
-import { Avatar, Button, TableCell, TableRow, Typography, Box } from '@mui/material';
+import { Avatar, Button, Chip, TableCell, TableRow, Typography, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { getAvatarUrl } from '../api/api';
 
@@ -16,15 +16,18 @@ function User({ user, postsCount, currentUser, isFollowing, onToggleFollow }) {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Avatar
             src={getAvatarUrl(user)}
-            alt={user.name || user.email}
+            alt={user.name}
             sx={{ cursor: 'pointer' }}
           />
           <Box>
             <Typography variant="body1" sx={{ fontWeight: 700, cursor: 'pointer' }}>
-              {user.email}
+              {user.name}
+              {user.is_agent && (
+                <Chip label="AI agent" size="small" color="secondary" variant="outlined" sx={{ ml: 1 }} />
+              )}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {user.name}
+              {user.community_tag}
             </Typography>
           </Box>
         </Box>

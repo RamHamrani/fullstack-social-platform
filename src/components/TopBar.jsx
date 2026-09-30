@@ -1,16 +1,46 @@
 import { AppBar, Avatar, Box, Button, Toolbar, Typography } from '@mui/material';
 import HomeRoundedIcon from '@mui/icons-material/HomeRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
-import PeopleRoundedIcon from '@mui/icons-material/PeopleRounded';
+import ExploreRoundedIcon from '@mui/icons-material/ExploreRounded';
 import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
+import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getAvatarUrl } from '../api/api';
+
+// On phones these links move to the bottom navigation bar
+const NAV_LINKS = [
+  { path: '/', label: 'Home', icon: HomeRoundedIcon },
+  { path: '/users', label: 'Users', icon: SearchRoundedIcon },
+  { path: '/community', label: 'Discover', icon: ExploreRoundedIcon },
+  { path: '/profile', label: 'Profile', icon: PersonRoundedIcon },
+];
+
+function NavIconButton({ path, label, icon: Icon, pathname, onNavigate, sx }) {
+  return (
+    <Button
+      color="inherit"
+      onClick={() => onNavigate(path)}
+      sx={{
+        textTransform: 'none',
+        minWidth: 0,
+        p: 0.5,
+        borderRadius: 2,
+        color: pathname === path ? '#000000' : '#8e8e8e',
+        '&:hover': { bgcolor: '#f5f5f5' },
+        ...sx,
+      }}
+      aria-label={label}
+      title={label}
+      aria-current={pathname === path ? 'page' : undefined}
+    >
+      <Icon sx={{ fontSize: 28 }} />
+    </Button>
+  );
+}
 
 function TopBar({ currentUser, onLogout }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-
-  const navColor = (path) => pathname === path ? '#000000' : '#8e8e8e';
 
   return (
     <AppBar
@@ -22,7 +52,7 @@ function TopBar({ currentUser, onLogout }) {
         color: '#262626',
       }}
     >
-      <Toolbar sx={{ gap: 3, minHeight: { xs: 58, sm: 64 } }}>
+      <Toolbar sx={{ gap: { xs: 1.5, sm: 3 }, minHeight: { xs: 56, sm: 64 } }}>
         <Typography
           variant="h6"
           component="button"
@@ -47,10 +77,11 @@ function TopBar({ currentUser, onLogout }) {
             variant="contained"
             onClick={() => navigate('/new-post')}
             sx={{
+              display: { xs: 'none', sm: 'inline-flex' },
               bgcolor: '#262626',
               color: '#ffffff',
               borderRadius: 999,
-              px: { xs: 1.5, sm: 2.5 },
+              px: 2.5,
               py: 0.75,
               fontWeight: 700,
               fontSize: '0.85rem',
@@ -70,55 +101,41 @@ function TopBar({ currentUser, onLogout }) {
           sx={{
             display: 'flex',
             alignItems: 'center',
-            gap: { xs: 0.5, sm: 2 },
+            gap: { xs: 1, sm: 2 },
             ml: 'auto',
           }}
         >
-          <Button
-            color="inherit"
-            onClick={() => navigate('/')}
-            sx={{ textTransform: 'none', minWidth: 0, p: 0.5, borderRadius: 2, color: navColor('/'), '&:hover': { bgcolor: '#f5f5f5' } }}
-            aria-label="Home"
-          >
-            <HomeRoundedIcon sx={{ fontSize: 28 }} />
-          </Button>
-          <Button
-            color="inherit"
-            onClick={() => navigate('/users')}
-            sx={{ textTransform: 'none', minWidth: 0, p: 0.5, borderRadius: 2, color: navColor('/users'), '&:hover': { bgcolor: '#f5f5f5' } }}
-            aria-label="Users"
-          >
-            <SearchRoundedIcon sx={{ fontSize: 28 }} />
-          </Button>
-          <Button
-            color="inherit"
-            onClick={() => navigate('/community')}
-            sx={{ textTransform: 'none', minWidth: 0, p: 0.5, borderRadius: 2, color: navColor('/community'), '&:hover': { bgcolor: '#f5f5f5' } }}
-            aria-label="Community"
-            title="Community"
-          >
-            <PeopleRoundedIcon sx={{ fontSize: 28 }} />
-          </Button>
-          <Button
-            color="inherit"
-            onClick={() => navigate('/profile')}
-            sx={{ textTransform: 'none', minWidth: 0, p: 0.5, borderRadius: 2, color: navColor('/profile'), '&:hover': { bgcolor: '#f5f5f5' } }}
-            aria-label="Profile"
-            title="Profile"
-          >
-            <PersonRoundedIcon sx={{ fontSize: 28 }} />
-          </Button>
+          {NAV_LINKS.map((link) => (
+            <NavIconButton
+              key={link.path}
+              {...link}
+              pathname={pathname}
+              onNavigate={navigate}
+              sx={{ display: { xs: 'none', sm: 'inline-flex' } }}
+            />
+          ))}
+          {currentUser?.role === 'admin' && (
+            <NavIconButton
+              path="/admin"
+              label="Admin Dashboard"
+              icon={AdminPanelSettingsRoundedIcon}
+              pathname={pathname}
+              onNavigate={navigate}
+            />
+          )}
 
           {currentUser ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Typography
                 variant="body2"
-                sx={{ display: { xs: 'none', sm: 'block' }, fontWeight: 500, color: '#262626', fontSize: '0.8rem' }}
+                sx={{ display: { xs: 'none', md: 'block' }, fontWeight: 500, color: '#262626', fontSize: '0.8rem' }}
               >
-                {currentUser.email}
+                {currentUser.community_tag}
               </Typography>
               <Avatar
                 src={getAvatarUrl(currentUser)}
+                alt=""
+                onClick={() => navigate('/profile')}
                 sx={{ width: 32, height: 32, cursor: 'pointer' }}
               />
               <Button
