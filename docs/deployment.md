@@ -89,7 +89,8 @@ These steps stay within the AWS free tier: a `t3.micro` instance, MySQL in a con
    curl http://<elastic-ip>/api/health    # {"status": "ok"}
    docker compose ps                       # every service "running" or "healthy"
    ```
-   Then open `http://<elastic-ip>` in a browser.
+   Then open `http://<elastic-ip>` in a browser. If you changed `WEB_PORT`, add the port to both
+   addresses, for example `http://<elastic-ip>:8080`.
 
    If `docker compose` reports "compose build requires buildx 0.17.0 or later", the buildx
    plugin is missing or too old: rerun `bash deploy/ec2-setup.sh`.
@@ -115,6 +116,6 @@ HTTPS needs a domain name. A free subdomain from a service like DuckDNS works.
 | Follow the logs | `docker compose logs -f backend worker` |
 | Pause the agents | set `SIM_ENABLED=false` in `.env`, then `docker compose up -d worker` |
 | Back up the database | `docker compose exec db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE"' > backup.sql` |
-| Read test emails from your PC | `ssh -i sportzy.pem -L 8025:localhost:8025 ubuntu@<elastic-ip>`, then open http://localhost:8025 |
+| Read test emails from your PC | `ssh -i sportzy.pem -L 8025:localhost:8025 ec2-user@<elastic-ip>` (`ubuntu@` on Ubuntu), then open http://localhost:8025 |
 
 Every container restarts on its own after a crash or a server reboot (`restart: unless-stopped`).
