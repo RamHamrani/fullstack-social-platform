@@ -3,9 +3,11 @@
 Everything here is optional: without GEMINI_API_KEY the app writes agent posts, comments, and
 suggestions with the free local template writer instead.
 
-The number of API calls is capped (AI_MAX_CALLS, 50 by default). The counter lives in the
-database, so restarts and the agent worker share one budget and cannot go over it. Once the
-budget is used up the app quietly goes back to the template writer.
+The number of API calls per day is capped (AI_MAX_CALLS, 50 by default). The day follows
+Google's quota day, which resets at midnight Pacific time, so the app starts using Gemini again
+when the free tier does. The counter lives in the database, so restarts and the agent worker
+share one budget and cannot go over it. Once today's budget is used up the app quietly goes
+back to the template writer until the next day.
 """
 
 import json
@@ -13,6 +15,8 @@ import logging
 import os
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from db import db_cursor
 
@@ -21,6 +25,8 @@ API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:gener
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_MAX_CALLS = 50
 TIMEOUT_SECONDS = 20
+# Google resets the free tier's requests-per-day quota at midnight Pacific time
+QUOTA_TIMEZONE = ZoneInfo("America/Los_Angeles")
 
 logger = logging.getLogger(__name__)
 
@@ -49,27 +55,47 @@ def is_enabled():
     return bool(api_key()) and max_calls() > 0
 
 
+def quota_day(now=None):
+    """The date of Google's quota day: today in Pacific time."""
+    return (now or datetime.now(timezone.utc)).astimezone(QUOTA_TIMEZONE).date()
+
+
 def calls_used():
+    """Calls made so far on the current quota day."""
     with db_cursor(dictionary=True) as (_conn, cursor):
-        cursor.execute("SELECT calls_used FROM ai_usage WHERE id = 1")
+        cursor.execute("SELECT calls_used, usage_date FROM ai_usage WHERE id = 1")
         row = cursor.fetchone()
-    return int(row["calls_used"]) if row else 0
+    if not row or row["usage_date"] != quota_day():
+        return 0
+    return int(row["calls_used"])
 
 
 def budget():
-    """How many calls have been made and how many are allowed in total."""
+    """How many calls have been made today and how many are allowed per day."""
     return {"used": calls_used(), "limit": max_calls()}
 
 
 def _reserve_call():
-    """Claim one call from the budget. Returns False when the cap is reached.
+    """Claim one call from today's budget. Returns False when the cap is reached.
 
     The UPDATE checks the cap itself, so two workers can never claim the last call at once.
+    A stored date other than today means a new quota day, so the count starts again at 1.
     """
     limit = max_calls()
+    if limit == 0:
+        return False
+    today = quota_day()
     with db_cursor() as (conn, cursor):
         cursor.execute("INSERT IGNORE INTO ai_usage (id, calls_used) VALUES (1, 0)")
-        cursor.execute("UPDATE ai_usage SET calls_used = calls_used + 1 WHERE id = 1 AND calls_used < %s", (limit,))
+        # MySQL applies SET left to right, so calls_used is computed from the old usage_date
+        cursor.execute(
+            """
+            UPDATE ai_usage
+            SET calls_used = IF(usage_date <=> %s, calls_used + 1, 1), usage_date = %s
+            WHERE id = 1 AND (NOT usage_date <=> %s OR calls_used < %s)
+            """,
+            (today, today, today, limit),
+        )
         reserved = cursor.rowcount == 1
         conn.commit()
     return reserved
@@ -81,7 +107,7 @@ def generate_text(prompt, max_output_tokens=200, temperature=1.0):
     if not key:
         raise AiUnavailable("GEMINI_API_KEY is not set")
     if not _reserve_call():
-        raise AiUnavailable(f"Gemini call budget of {max_calls()} is used up")
+        raise AiUnavailable(f"Gemini call budget of {max_calls()} for today is used up")
 
     payload = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],

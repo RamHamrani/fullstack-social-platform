@@ -8,11 +8,13 @@ import io
 import json
 import random
 import urllib.error
+from datetime import date, datetime, timezone
 from unittest.mock import patch
 
 import pytest
 
 from ai import gemini
+from db import db_cursor
 from simulation.personas import PERSONAS
 from simulation.writer import GeminiWriter, TemplateWriter, clean_generated, get_writer
 
@@ -57,8 +59,51 @@ class TestBudget:
                     results.append(str(err))
         # Assert
         assert results[:3] == ["hi", "hi", "hi"]
-        assert all("budget of 3 is used up" in result for result in results[3:])
+        assert all("budget of 3 for today is used up" in result for result in results[3:])
         assert gemini.budget() == {"used": 3, "limit": 3}
+
+    def test_the_budget_resets_on_a_new_day(self, monkeypatch, db):
+        """Arrange: a budget of 2, used up today. Act: the next day starts. Assert: calls work again, still capped."""
+        # Arrange
+        monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+        monkeypatch.setenv("AI_MAX_CALLS", "2")
+        monkeypatch.setattr(gemini, "quota_day", lambda: date(2026, 10, 27))
+        with patch("urllib.request.urlopen", side_effect=lambda *a, **k: reply("hi")):
+            gemini.generate_text("prompt")
+            gemini.generate_text("prompt")
+            with pytest.raises(gemini.AiUnavailable, match="for today is used up"):
+                gemini.generate_text("prompt")
+            # Act
+            monkeypatch.setattr(gemini, "quota_day", lambda: date(2026, 10, 28))
+            assert gemini.calls_used() == 0
+            results = [gemini.generate_text("prompt"), gemini.generate_text("prompt")]
+            # Assert
+            assert results == ["hi", "hi"]
+            with pytest.raises(gemini.AiUnavailable, match="for today is used up"):
+                gemini.generate_text("prompt")
+        assert gemini.budget() == {"used": 2, "limit": 2}
+
+    def test_a_count_from_before_daily_budgets_starts_a_new_day(self, monkeypatch, api_key, db):
+        """Arrange: the old lifetime counter, used up and without a date. Act: one call. Assert: allowed, counted as today's first."""
+        # Arrange
+        with db_cursor() as (conn, cursor):
+            cursor.execute(
+                "INSERT INTO ai_usage (id, calls_used, usage_date) VALUES (1, 50, NULL) "
+                "ON DUPLICATE KEY UPDATE calls_used = 50, usage_date = NULL"
+            )
+            conn.commit()
+        # Act
+        with patch("urllib.request.urlopen", side_effect=lambda *a, **k: reply("hi")):
+            result = gemini.generate_text("prompt")
+        # Assert
+        assert result == "hi"
+        assert gemini.calls_used() == 1
+
+    def test_the_quota_day_follows_pacific_time(self):
+        """Arrange: just before and at midnight Pacific (08:00 UTC in winter). Act: get the day. Assert: it changes at 08:00 UTC."""
+        # Act + Assert
+        assert gemini.quota_day(datetime(2026, 1, 1, 7, 59, tzinfo=timezone.utc)) == date(2025, 12, 31)
+        assert gemini.quota_day(datetime(2026, 1, 1, 8, 0, tzinfo=timezone.utc)) == date(2026, 1, 1)
 
     def test_the_count_is_stored_in_the_database(self, gemini_says, db):
         """Arrange: one call made. Act: read the counter again. Assert: it survived the call."""

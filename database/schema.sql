@@ -112,9 +112,11 @@ CREATE TABLE IF NOT EXISTS post_hashtags (
     FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE
 );
 
--- Counts Gemini API calls so the free-tier budget is shared by the API and the agent worker
+-- Counts Gemini API calls per day (Pacific time, like Google's quota) so the free-tier budget
+-- is shared by the API and the agent worker
 CREATE TABLE IF NOT EXISTS ai_usage (
     id         TINYINT NOT NULL PRIMARY KEY,
     calls_used INT NOT NULL DEFAULT 0,
+    usage_date DATE NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
