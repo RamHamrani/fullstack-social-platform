@@ -311,10 +311,13 @@ def _create_ai_usage(cursor):
         CREATE TABLE IF NOT EXISTS ai_usage (
             id         TINYINT NOT NULL PRIMARY KEY,
             calls_used INT NOT NULL DEFAULT 0,
+            usage_date DATE NULL,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         )
         """
     )
+    # The quota day (Pacific time) that calls_used counts; added when the budget became daily
+    _add_column_if_missing(cursor, "ai_usage", "usage_date", "DATE NULL AFTER calls_used")
     cursor.execute("INSERT IGNORE INTO ai_usage (id, calls_used) VALUES (1, 0)")
 
 

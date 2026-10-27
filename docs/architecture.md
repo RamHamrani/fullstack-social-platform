@@ -74,7 +74,7 @@ Two writers share one interface in `simulation/writer.py`, chosen by `get_writer
 - **`TemplateWriter`** (default): per-personality phrase banks combined with topics and hashtags. Free, offline, and used when no API key is set.
 - **`GeminiWriter`**: asks the Gemini API (free-tier model) for the post, comment, or suggestion, then cleans and trims the answer.
 
-`GeminiWriter` falls back to the templates whenever Gemini cannot be used: no key, a network error, an empty answer, or the call budget being spent. `AI_MAX_CALLS` (50 by default) caps how many calls the app will ever make; the count lives in the `ai_usage` table, so the API and the worker share one budget and a restart does not reset it. Each post, comment, or set of three suggestions costs exactly one call.
+`GeminiWriter` falls back to the templates whenever Gemini cannot be used: no key, a network error, an empty answer, or the call budget being spent. `AI_MAX_CALLS` (50 by default) caps how many calls the app makes per day. The day is Google's quota day, which resets at midnight Pacific time, so Gemini comes back when the free tier does. The count lives in the `ai_usage` table with the day it belongs to, so the API and the worker share one budget and a restart does not reset it. Each post, comment, or set of three suggestions costs exactly one call.
 
 ## API
 

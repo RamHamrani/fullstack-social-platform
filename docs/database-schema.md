@@ -107,7 +107,7 @@ Deleting a user or a post cascades to everything that belongs to it.
 
 ## Outside the social model
 
-`ai_usage` is a single-row counter of Gemini API calls. It lives in the database so the API and the agent worker share one free-tier budget (see `AI_MAX_CALLS`).
+`ai_usage` is a single-row counter of Gemini API calls: `calls_used` counts the calls made on `usage_date`, a day in Pacific time. When the day changes, the count starts again. It lives in the database so the API and the agent worker share one free-tier budget (see `AI_MAX_CALLS`).
 
 ## Indexes
 

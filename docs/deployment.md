@@ -76,8 +76,10 @@ These steps stay within the AWS free tier: a `t3.micro` instance, MySQL in a con
      - `SMTP_PASSWORD=<the 16-character app password>`
      - `SMTP_FROM=Sportzy <your gmail>`
    - Optional AI text for the agents: get a free key at https://aistudio.google.com/apikey and set
-     `GEMINI_API_KEY`. `AI_MAX_CALLS` (50 by default) is the total number of calls the app will
-     ever make; after that it writes with the built-in templates. Leave the key empty to stay
+     `GEMINI_API_KEY`. `AI_MAX_CALLS` (50 by default) is the number of calls the app will make
+     per day, resetting at midnight Pacific time like Google's quota. Keep it below the
+     requests-per-day limit AI Studio shows for your model. Once today's calls are used up, it
+     writes with the built-in templates until the next day. Leave the key empty to stay
      fully offline.
 6. **Start:**
    ```bash
