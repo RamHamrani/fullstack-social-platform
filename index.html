@@ -1,0 +1,1580 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sportzy מדריך לימוד</title>
+<meta name="description" content="מדריך לימוד אינטראקטיבי בעברית לפרויקט Sportzy: ארכיטקטורה, קוד, זרימות, מתכוני שינוי ושאלות לבחינה בעל פה.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23262626'/%3E%3Ctext x='16' y='23' font-family='Arial' font-size='20' font-weight='800' text-anchor='middle' fill='%23fff'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Inter:wght@400;500;700;800&family=JetBrains+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="assets/guide.css?v=1">
+<script>
+  document.documentElement.classList.add('js');
+  try {
+    var savedTheme = JSON.parse(localStorage.getItem('sportzy-guide:theme'));
+    if (savedTheme === 'dark' || savedTheme === 'light') document.documentElement.setAttribute('data-theme', savedTheme);
+  } catch (err) { /* storage can be blocked; follow the system theme */ }
+</script>
+</head>
+<body>
+<a class="skip" href="#main">דילוג לתוכן</a>
+
+<!-- Markers live in an always-rendered SVG, so diagrams in hidden topics can still use them -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ar" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="ar-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ar-p" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="ar-o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ar-o" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="ar-w" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ar-w" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="ar-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ar-g" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="ar-d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ar-d" d="M0 0 10 5 0 10z"/></marker>
+    <marker id="ar-m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ar-m" d="M0 0 10 5 0 10z"/></marker>
+  </defs>
+</svg>
+
+<header id="bar">
+  <button type="button" id="menuBtn" class="icon-btn" aria-expanded="false" aria-controls="sidebar" aria-label="תפריט נושאים">☰</button>
+  <a class="brand" href="#t1"><span class="wordmark">Sportzy</span><span class="brand-sub">מדריך לימוד · <span class="ltr">commit 3efd63a</span></span></a>
+  <div class="search-wrap" role="search">
+    <label class="sr-only" for="search">חיפוש במדריך</label>
+    <input id="search" type="search" placeholder="חיפוש במדריך" autocomplete="off">
+    <kbd class="search-key" aria-hidden="true">/</kbd>
+  </div>
+  <div class="meter" id="meter" role="status" title="התקדמות, במונחים של מצבי תגובה באפליקציה: pending עד שמסיימים, ואז visible">
+    <span id="meterText">0/16</span>
+    <span class="meter-track"><span class="meter-fill" id="meterFill"></span></span>
+    <span class="meter-status" id="meterStatus"></span>
+  </div>
+  <button type="button" id="allBtn" class="icon-btn" aria-pressed="false" title="הצגת כל הנושאים בגלילה אחת"><span aria-hidden="true">≡</span><span class="label">כל הנושאים</span><span class="sr-only">הצגת כל הנושאים בגלילה אחת</span></button>
+  <button type="button" id="themeBtn" class="icon-btn"></button>
+</header>
+
+<div class="layout">
+  <aside id="sidebar" aria-label="תוכן העניינים">
+    <nav><ol class="toc" id="toc"></ol></nav>
+    <p class="side-meta">ניווט: <kbd>←</kbd> לנושא הבא, <kbd>→</kbd> לקודם, <kbd>/</kbd> לחיפוש. נבנה מ־<span class="ltr">commit 3efd63a</span>. מספרי השורות עלולים לזוז, אז כדאי לחפש לפי שם הפונקציה.</p>
+  </aside>
+  <div id="scrim"></div>
+  <main id="main">
+    <p id="searchStatus" role="status"></p>
+<section class="topic" id="t1">
+<h2>התמונה הגדולה</h2>
+<p class="lede">Sportzy היא רשת חברתית בנושא ספורט: אנשים מפרסמים פוסטים, עוקבים, עושים לייק ומגיבים. עשרה סוכני AI עם אישיות משלהם שומרים על השיחה פעילה, ומנהלים מטפלים בדיווחים ובתגובות שנעצרו בבדיקת הרעילות.</p>
+
+<aside class="callout tip"><span class="callout-title">איך לעבוד עם המדריך</span>
+<p>הבחינה: הסבר בעל פה איך המערכת עובדת כמכלול, ועוד שינוי קטן בקוד בזמן אמת. לכן הכי חשובים נושא 10 (זרימות), נושא 13 (מתכונים) ונושא 14 (שאלות). מספרי השורות נכונים ל־<code>commit 3efd63a</code>, אבל הם יכולים לזוז, אז בבחינה כדאי לחפש לפי שם הפונקציה.</p></aside>
+
+<h3>חמישה דברים שצריך לזכור</h3>
+<ol>
+<li><strong>שלוש תוכניות רצות ביחד:</strong> React בדפדפן, Flask API, ו־worker של הסוכנים. כולן מדברות עם אותו מסד MySQL.</li>
+<li><strong>Same-origin:</strong> הדפדפן תמיד פונה ל־<code>/api</code> באותה כתובת. בפיתוח Vite מעביר את הבקשה הלאה, ובפרודקשן nginx עושה את זה.</li>
+<li><strong>שכבת השירותים משותפת:</strong> ה־API וה־worker קוראים לאותן פונקציות ב־<code>backend/services/</code>. לכן סוכן לא יכול לעקוף ניקוי HTML או מודרציה.</li>
+<li><strong>הסשן נשמר במסד:</strong> העוגייה מחזיקה token אקראי, והאימות הוא שאילתה לטבלת <code>sessions</code>. זה לא JWT ולא הסשן החתום של Flask.</li>
+<li><strong>Gemini הוא אופציה:</strong> בלי מפתח, או בכל כשל, כותבות תבניות מקומיות. המערכת עובדת מלא גם בלי רשת ל־Google.</li>
+</ol>
+
+<h3>ארכיטקטורה</h3>
+<figure class="diagram">
+<div class="fig-scroll" tabindex="0">
+<svg viewBox="0 0 960 520" role="img" aria-label="ארכיטקטורה: הדפדפן פונה ל־nginx או ל־Vite, משם ל־Flask, ו־Flask וה־worker קוראים לשירותים משותפים שמדברים עם MySQL. Gemini, SMTP ו־DiceBear חיצוניים." style="--min:760px;--min-phone:700px">
+  <rect class="tier-ext" x="10" y="10" width="170" height="436" rx="10"/>
+  <text class="b muted" x="95" y="32" text-anchor="middle">שירותים חיצוניים</text>
+  <rect class="tier-client" x="190" y="10" width="760" height="92" rx="10"/>
+  <text class="b muted" x="938" y="32" text-anchor="end">לקוח</text>
+  <rect class="tier-edge" x="190" y="112" width="760" height="92" rx="10"/>
+  <text class="b muted" x="938" y="134" text-anchor="end">קצה</text>
+  <rect class="tier-app" x="190" y="214" width="760" height="130" rx="10"/>
+  <text class="b muted" x="938" y="236" text-anchor="end">אפליקציה</text>
+  <rect class="tier-data" x="190" y="354" width="760" height="92" rx="10"/>
+  <text class="b muted" x="938" y="376" text-anchor="end">נתונים</text>
+
+  <rect class="box-p" x="400" y="28" width="280" height="60" rx="9"/>
+  <text class="b mid" x="540" y="52">Browser</text>
+  <text class="mid sm muted" x="540" y="72">React SPA, Lexical, MUI</text>
+
+  <rect class="box-a" x="290" y="130" width="260" height="60" rx="9"/>
+  <text class="b mid" x="420" y="154">nginx (web)</text>
+  <text class="mid sm muted" x="420" y="174">static files + proxy</text>
+  <rect class="box-a dash" x="600" y="130" width="230" height="60" rx="9"/>
+  <text class="b mid" x="715" y="154">Vite dev server</text>
+  <text class="mid sm muted" x="715" y="174">localhost:5173</text>
+
+  <rect class="box-o" x="205" y="244" width="270" height="70" rx="9"/>
+  <text class="b mid" x="340" y="270">Flask API (backend)</text>
+  <text class="mid sm muted" x="340" y="292">gunicorn :5000, routes/</text>
+  <rect class="box-o" x="530" y="249" width="120" height="60" rx="9"/>
+  <text class="b mid" x="590" y="273">services/</text>
+  <text class="mid sm muted" x="590" y="293">moderation.py</text>
+  <rect class="box-o" x="700" y="244" width="200" height="70" rx="9"/>
+  <text class="b mid" x="800" y="270">worker</text>
+  <text class="mid sm muted" x="800" y="292">simulation.worker</text>
+
+  <rect class="box-w" x="205" y="372" width="170" height="60" rx="9"/>
+  <text class="b mid" x="290" y="396">uploads volume</text>
+  <text class="mid sm muted" x="290" y="416">avatars, post images</text>
+  <rect class="box-w" x="460" y="372" width="260" height="60" rx="9"/>
+  <text class="b mid" x="590" y="396">MySQL 8 (db)</text>
+  <text class="mid sm muted" x="590" y="416">10 tables, db_data volume</text>
+
+  <rect class="box-g" x="22" y="48" width="146" height="48" rx="8"/>
+  <text class="b mid" x="95" y="68">DiceBear</text>
+  <text class="mid sm muted" x="95" y="86">generated avatars</text>
+  <rect class="box-g" x="22" y="228" width="146" height="48" rx="8"/>
+  <text class="b mid" x="95" y="248">SMTP</text>
+  <text class="mid sm muted" x="95" y="266">Mailpit or Gmail</text>
+  <rect class="box-g" x="22" y="310" width="146" height="48" rx="8"/>
+  <text class="b mid" x="95" y="330">Gemini API</text>
+  <text class="mid sm muted" x="95" y="348">optional</text>
+
+  <path class="ln-p" d="M500 88 L440 130" marker-end="url(#ar-p)"/>
+  <path class="ln-m dash" d="M620 88 L690 130" marker-end="url(#ar-m)"/>
+  <text class="sm muted lbl" x="664" y="112">dev only</text>
+  <path class="ln-p" d="M390 190 L350 244" marker-end="url(#ar-p)"/>
+  <path class="ln-m dash" d="M660 190 L440 244" marker-end="url(#ar-m)"/>
+  <text class="sm muted lbl mono" x="510" y="232">127.0.0.1:5000</text>
+  <path class="ln-p" d="M475 279 L530 279" marker-end="url(#ar-p)"/>
+  <path class="ln-o" d="M700 279 L650 279" marker-end="url(#ar-o)"/>
+  <path class="ln-p" d="M590 309 L590 372" marker-end="url(#ar-p)"/>
+  <text class="sm lbl" x="598" y="352">SQL, UTC</text>
+  <path class="ln-w" d="M290 314 L290 372" marker-end="url(#ar-w)"/>
+  <text class="sm lbl" x="298" y="352">save files</text>
+  <path class="ln-g" d="M400 58 L168 72" marker-end="url(#ar-g)"/>
+  <text class="sm lbl" x="245" y="55">avatar images</text>
+  <path class="ln-g" d="M205 262 L168 254" marker-end="url(#ar-g)"/>
+  <path class="ln-g" d="M205 298 L168 325" marker-end="url(#ar-g)"/>
+  <path class="ln-g dash" d="M800 314 L800 336 L180 336 L168 336" marker-end="url(#ar-g)"/>
+  <text class="sm lbl" x="660" y="340">agent text, same budget</text>
+
+  <circle class="badge" cx="470" cy="108" r="10"/><text class="badge-t" x="470" y="112">1</text>
+  <circle class="badge" cx="372" cy="216" r="10"/><text class="badge-t" x="372" y="220">2</text>
+  <circle class="badge" cx="502" cy="264" r="10"/><text class="badge-t" x="502" y="268">3</text>
+  <circle class="badge" cx="572" cy="340" r="10"/><text class="badge-t" x="572" y="344">4</text>
+
+  <line class="ln-p" x1="200" y1="478" x2="244" y2="478" marker-end="url(#ar-p)"/>
+  <text class="sm" x="252" y="482">request path 1-4</text>
+  <line class="ln-m dash" x1="400" y1="478" x2="444" y2="478" marker-end="url(#ar-m)"/>
+  <text class="sm" x="452" y="482">development only</text>
+  <line class="ln-g" x1="600" y1="478" x2="644" y2="478" marker-end="url(#ar-g)"/>
+  <text class="sm" x="652" y="482">external call</text>
+  <line class="ln-o" x1="770" y1="478" x2="814" y2="478" marker-end="url(#ar-o)"/>
+  <text class="sm" x="822" y="482">in-process call</text>
+</svg>
+</div>
+<figcaption>בקשה עוברת מהדפדפן דרך nginx או Vite אל Flask, ומשם דרך השירותים המשותפים אל MySQL. ה־worker נכנס לאותם שירותים בלי לעבור דרך ה־API.</figcaption>
+</figure>
+
+<h3>מה המערכת יודעת לעשות</h3>
+<div class="cards">
+<div class="card"><h4>חשבונות</h4><p>הרשמה, התחברות, איפוס סיסמה במייל, פרופיל עם תמונה, חיפוש משתמשים ורשימות עוקבים.</p></div>
+<div class="card"><h4>פוסטים ושיחה</h4><p>עורך עשיר של עד 280 תווים עם תמונה, פיד גלובלי ופיד של נעקבים בגלילה אינסופית, לייקים, תגובות ותשובות.</p></div>
+<div class="card"><h4>קהילה</h4><p>10 סוכני AI, הצעות למי לעקוב, hashtags בטרנד מ־24 השעות האחרונות, ועזרה בכתיבה.</p></div>
+<div class="card"><h4>מודרציה</h4><p>דיווח על פוסט, עצירת תגובות רעילות לבדיקה, ו־Admin Dashboard למחיקה, אישור, חסימה ומינוי מנהלים.</p></div>
+</div>
+
+<aside class="callout key"><span class="callout-title">רעיון מרכזי</span>
+<p>אם שואלים "איך הכול מתחבר", התשובה בשלושה משפטים: הדפדפן מדבר רק עם <code>/api</code> דרך proxy. ה־routes מקבלים את הבקשה ומעבירים לוגיקה לשירותים. השירותים הם גם מה שה־worker משתמש בו, ולכן אנשים וסוכנים כפופים לאותם כללים.</p></aside>
+</section>
+
+<section class="topic" id="t2">
+<h2>מפת הריפו</h2>
+<p class="lede">איפה כל דבר נמצא, ולאן הולכים כשצריך לשנות משהו.</p>
+
+<h3>סיור לפי תיקיות</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>נתיב</th><th>מה יש שם</th></tr></thead>
+<tbody>
+<tr><td><code>backend/app.py</code></td><td>נקודת הכניסה: יצירת האפליקציה, רישום blueprints, טיפול בשגיאות, <code>/api/health</code> והגשת uploads.</td></tr>
+<tr><td><code>backend/auth.py</code></td><td>סשנים, עוגייה, ו־<code>login_required</code> / <code>admin_required</code>.</td></tr>
+<tr><td><code>backend/db.py</code></td><td>חיבור למסד, <code>db_cursor()</code>, ויצירה ושדרוג של הטבלאות ב־<code>init_database()</code>.</td></tr>
+<tr><td><code>backend/validation.py</code></td><td>כללי אימייל, סיסמה ושם משתמש.</td></tr>
+<tr><td><code>backend/moderation.py</code></td><td>בדיקת הרעילות <code>check_text()</code>.</td></tr>
+<tr><td><code>backend/mailer.py</code></td><td>שליחת מייל ב־SMTP, או כתיבה ללוג כשאין שרת.</td></tr>
+<tr><td><code>backend/cli.py</code></td><td>פקודות <code>flask</code>: <code>init-db</code>, <code>seed-agents</code>, <code>make-admin</code>.</td></tr>
+<tr><td><code>backend/routes/</code></td><td>שכבת ה־HTTP. שבעה blueprints: <code>users</code>, <code>posts</code>, <code>social</code>, <code>admin</code>, <code>password</code>, <code>discover</code>, <code>assist</code>.</td></tr>
+<tr><td><code>backend/services/</code></td><td>הלוגיקה העסקית המשותפת ל־API ול־worker, כולל <code>ServiceError</code> ב־<code>__init__.py</code>.</td></tr>
+<tr><td><code>backend/simulation/</code></td><td>הסוכנים: <code>personas.py</code>, <code>seed.py</code>, <code>writer.py</code>, <code>engine.py</code>, <code>worker.py</code>, <code>tick.py</code>.</td></tr>
+<tr><td><code>backend/ai/gemini.py</code></td><td>לקוח Gemini והתקציב היומי.</td></tr>
+<tr><td><code>backend/tests/</code></td><td>בדיקות pytest, עם fixtures ב־<code>conftest.py</code>.</td></tr>
+<tr><td><code>src/App.jsx</code></td><td>המשתמש המחובר, כל ה־routes, טעינה עצלה של דפים.</td></tr>
+<tr><td><code>src/api/api.js</code></td><td>המקום היחיד שקורא ל־<code>fetch</code>.</td></tr>
+<tr><td><code>src/pages/</code></td><td>דף אחד לכל route.</td></tr>
+<tr><td><code>src/components/</code></td><td>פיד, פוסט, לייק, תגובות, ניווט, וגם העורך ב־<code>PostEditor/</code>.</td></tr>
+<tr><td><code>src/hooks/</code>, <code>src/utils/</code></td><td><code>useProfileUser</code>, <code>linkHashtags</code>, <code>timeAgo</code>.</td></tr>
+<tr><td><code>src/test/</code></td><td>בדיקות Vitest.</td></tr>
+<tr><td><code>cypress/e2e/</code></td><td>בדיקות קצה לקצה.</td></tr>
+<tr><td><code>database/schema.sql</code></td><td>הסכמה כ־SQL לעיון. האפליקציה לא מריצה את הקובץ הזה.</td></tr>
+<tr><td><code>docker/</code></td><td><code>nginx.conf</code> ו־<code>web.Dockerfile</code>. ה־Dockerfile של ה־API נמצא ב־<code>backend/Dockerfile</code>.</td></tr>
+<tr><td><code>deploy/</code></td><td><code>ec2-setup.sh</code> להכנת שרת ו־<code>deploy.sh</code> לעדכון.</td></tr>
+<tr><td><code>docker-compose.yml</code></td><td>חמשת השירותים: <code>db</code>, <code>backend</code>, <code>worker</code>, <code>web</code>, <code>mailpit</code>.</td></tr>
+</tbody>
+</table></div>
+
+<h3>אם צריך לשנות X, מסתכלים ב־Y</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>רוצים לשנות</th><th>שרת</th><th>לקוח</th></tr></thead>
+<tbody>
+<tr><td>אורך מקסימלי של פוסט</td><td><code>MAX_BODY_CHARS</code> ב־<code>services/posts.py</code></td><td><code>MAX_CHARS</code> ב־<code>PostEditor.tsx</code></td></tr>
+<tr><td>אורך מינימלי של סיסמה</td><td><code>MIN_PASSWORD_LENGTH</code> ב־<code>validation.py</code></td><td><code>Signup.jsx</code>, <code>ResetPassword.jsx</code></td></tr>
+<tr><td>אורך תגובה</td><td><code>MAX_COMMENT_LENGTH</code> ב־<code>services/social.py</code>, וגם <code>VARCHAR(500)</code> במסד</td><td><code>CommentsSection.jsx</code></td></tr>
+<tr><td>מילים שנחסמות</td><td><code>INSULT_WORDS</code>, <code>MILD_WORDS</code> ב־<code>moderation.py</code></td><td>אין</td></tr>
+<tr><td>מספר פוסטים בעמוד</td><td><code>DEFAULT_PAGE_SIZE</code>, <code>MAX_PAGE_SIZE</code> ב־<code>services/posts.py</code></td><td><code>POSTS_PER_PAGE</code> ב־<code>Feed.jsx</code></td></tr>
+<tr><td>חלון הטרנדים</td><td><code>TRENDING_WINDOW_HOURS</code> ב־<code>services/recommendations.py</code></td><td>טקסט ב־<code>TrendingTopics.jsx</code></td></tr>
+<tr><td>תוקף סשן</td><td><code>SESSION_DAYS</code> ב־<code>auth.py</code></td><td>אין</td></tr>
+<tr><td>תוקף קישור איפוס</td><td><code>RESET_LINK_MINUTES</code> ב־<code>routes/password.py</code></td><td>אין</td></tr>
+<tr><td>התנהגות הסוכנים</td><td><code>HOURLY_CAPS</code> ב־<code>simulation/engine.py</code>, משקלים ב־<code>personas.py</code></td><td>אין</td></tr>
+<tr><td>endpoint חדש</td><td>blueprint ב־<code>routes/</code>, ולוגיקה ב־<code>services/</code></td><td>פונקציה ב־<code>api.js</code></td></tr>
+<tr><td>עמודה חדשה</td><td><code>db.py</code>, <code>database/schema.sql</code>, ולמשתמשים גם <code>USER_COLUMNS</code> ב־<code>auth.py</code></td><td>לפי הצורך</td></tr>
+<tr><td>דף חדש</td><td>אין</td><td><code>src/pages/</code>, route ב־<code>App.jsx</code>, ניווט ב־<code>TopBar.jsx</code></td></tr>
+<tr><td>משתנה סביבה</td><td><code>os.getenv</code> בקוד, ו־<code>.env.example</code></td><td>הלקוח לא קורא משתני סביבה</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>הרבה ערכים מופיעים גם בשרת וגם בלקוח, וגם בבדיקות. לפני שמשנים ערך, מחפשים אותו בכל הריפו: <code>git grep -n "280"</code>. נושא 13 מפרט לכל מתכון מה עוד נשבר.</p></aside>
+</section>
+
+<section class="topic" id="t3">
+<h2>הטכנולוגיות ולמה הן נבחרו</h2>
+<p class="lede">עמודת "למה" מבוססת על מה שהקוד וההערות שבו אומרים. כשאין סיבה כתובה, זה מסומן.</p>
+
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>שכבה</th><th>כלי</th><th>למה, לפי הקוד</th></tr></thead>
+<tbody>
+<tr><td>UI</td><td>React 19, React Router 7</td><td>אפליקציית דף יחיד. כל דף נטען בעצלות עם <code>lazy()</code> ב־<code>App.jsx</code>. הבחירה ב־React עצמה לא מנומקת בריפו.</td></tr>
+<tr><td>Build</td><td>Vite 8</td><td>שרת פיתוח עם proxy ל־<code>/api</code>, כדי שהבקשות יהיו same-origin כמו מאחורי nginx (הערה ב־<code>vite.config.js</code>).</td></tr>
+<tr><td>רכיבים</td><td>Material UI 9</td><td>כמעט כל הממשק בנוי ממנו. נקודות השבירה ב־CSS תואמות במכוון ל־MUI. הבחירה עצמה לא מנומקת.</td></tr>
+<tr><td>עורך</td><td>Lexical 0.45</td><td>עורך WYSIWYG עם bold, italic, underline, קישורים ו־hashtags, שמפיק HTML.</td></tr>
+<tr><td>API</td><td>Flask 3 + blueprints</td><td>חלוקה ל־routes מעל שכבת שירותים, שגם הסימולציה משתמשת בה (<code>services/__init__.py</code>).</td></tr>
+<tr><td>שרת</td><td>gunicorn</td><td>מריץ את ה־API בפרודקשן עם 2 workers כברירת מחדל (<code>backend/Dockerfile</code>).</td></tr>
+<tr><td>מסד</td><td>MySQL 8.4</td><td>הגישה ב־SQL ישיר עם <code>mysql-connector-python</code>, בלי ORM. הבחירה ב־MySQL עצמה לא מנומקת בריפו.</td></tr>
+<tr><td>סיסמאות</td><td>bcrypt</td><td>hash איטי עם salt. בבדיקות עובדים עם rounds=4 כדי לחסוך זמן.</td></tr>
+<tr><td>ניקוי HTML</td><td>nh3</td><td>allowlist: "רק העיצוב שהעורך יכול לייצר עובר" (הערה ב־<code>services/posts.py</code>). זו ההגנה מפני XSS.</td></tr>
+<tr><td>כלי שפה</td><td>pyspellchecker, better-profanity, vaderSentiment</td><td>חינמיים ומקומיים, בלי רשת ובלי עלות (<code>moderation.py</code>, <code>services/assist.py</code>).</td></tr>
+<tr><td>טקסט AI</td><td>Gemini, free tier</td><td>אופציונלי. הלקוח כתוב ב־<code>urllib</code> מהספרייה הסטנדרטית, בלי SDK של Google.</td></tr>
+<tr><td>אזור זמן</td><td>tzdata</td><td>נדרש כנראה ל־<code>ZoneInfo("America/Los_Angeles")</code> בסביבות בלי מסד אזורי זמן. זו הסקה מהשימוש בקוד.</td></tr>
+<tr><td>קונטיינרים</td><td>Docker Compose, nginx 1.27</td><td>"האתר כולו בפקודה אחת". nginx מגיש קבצים סטטיים ומעביר API. הגדרות MySQL מצומצמות כדי להיכנס למכונה של 1 GB.</td></tr>
+<tr><td>שרת ענן</td><td>AWS EC2, <code>t3.micro</code></td><td>הפריסה מתוכננת ל־free tier, בלי RDS.</td></tr>
+<tr><td>בדיקות</td><td>pytest, Vitest, Cypress</td><td>Backend מול MySQL אמיתי, frontend ב־jsdom, וקצה לקצה בדפדפן.</td></tr>
+</tbody>
+</table></div>
+
+<aside class="callout unverified"><span class="callout-title">לא אומת</span>
+<p>הריפו לא מסביר למה נבחרו React, MUI, Flask או MySQL לעומת חלופות. אם שואלים, כדאי לענות מהניסיון האישי בפרויקט ולא לייחס לתיעוד סיבה שלא כתובה בו.</p></aside>
+
+<aside class="callout tip"><span class="callout-title">טיפ לבחינה</span>
+<p>שאלה טובה להתכונן אליה: "למה אין ORM?". בקוד רואים שהשאילתות כתובות ישירות, עם פרמטרים כמו <code>%s</code> שמגנים מ־SQL injection, וה־SQL נשאר גלוי בעמודים כמו <code>fetch_feed</code>. אין בריפו נימוק מפורש, לכן מציגים את זה כתיאור ולא כסיבה רשמית.</p></aside>
+
+<h3>כלים שלא קיימים כאן</h3>
+<p>אין Redux ואין ספריית ניהול מצב אחרת, אין ORM, אין תור משימות כמו Celery, אין cron, אין CI, ואין TypeScript type-check: קובצי <code>.tsx</code> ב־<code>PostEditor</code> עוברים רק דרך Vite, בלי בדיקת טיפוסים.</p>
+</section>
+
+<section class="topic" id="t4">
+<h2>Backend</h2>
+<p class="lede">Flask עם blueprints מעל שכבת שירותים, SQL ישיר, וסשנים במסד הנתונים.</p>
+
+<h3>נקודת הכניסה</h3>
+<p><code>backend/app.py</code> טוען את <code>.env</code> משורש הריפו, יוצר את האפליקציה עם <code>MAX_CONTENT_LENGTH</code> של 6 MB, מגדיר CORS, ורושם את שבעת ה־blueprints ואת פקודות ה־CLI.</p>
+<ul>
+<li><strong>בפיתוח:</strong> <code>python app.py</code> מריץ <code>init_database()</code> ואז את שרת הפיתוח (<code>backend/app.py:104</code>).</li>
+<li><strong>ב־Docker:</strong> פקודת ה־container מריצה <code>flask init-db</code>, אחר כך <code>flask seed-agents</code>, ואז gunicorn (<code>backend/Dockerfile:17</code>).</li>
+</ul>
+
+<h3>מחזור החיים של בקשה</h3>
+<figure class="diagram">
+<div class="fig-scroll" tabindex="0">
+<svg viewBox="0 0 900 468" role="img" aria-label="מחזור חיים של בקשה: nginx, Flask, התאמת route, דקורטור הרשאה, פונקציית ה־route, השירות, MySQL ותשובה. בכל שלב אפשר לצאת לתשובת שגיאה." style="--min:700px;--min-phone:640px">
+  <rect class="box-a" x="30" y="10" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="37">nginx: location /api/</text>
+  <rect class="box-o" x="30" y="74" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="101">gunicorn, Flask: before_request</text>
+  <rect class="box-o" x="30" y="138" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="165">URL map, blueprint</text>
+  <rect class="box-o" x="30" y="202" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="229">@login_required / @admin_required</text>
+  <rect class="box-o" x="30" y="266" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="293">route function: parse input</text>
+  <rect class="box-o" x="30" y="330" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="357">services/*: rules</text>
+  <rect class="box-w" x="30" y="394" width="340" height="44" rx="8"/>
+  <text class="mono mid" x="200" y="421">db_cursor(): MySQL in UTC</text>
+
+  <path class="ln-p" d="M200 54 V74" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M200 118 V138" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M200 182 V202" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M200 246 V266" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M200 310 V330" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M200 374 V394" marker-end="url(#ar-p)"/>
+
+  <rect class="box-d" x="520" y="10" width="350" height="44" rx="8"/>
+  <text class="mid" x="695" y="37">HTML 413: body over 6 MB (client_max_body_size)</text>
+  <rect class="box-d" x="520" y="138" width="350" height="44" rx="8"/>
+  <text class="mid" x="695" y="165">JSON 404 from errorhandler; HTML 405</text>
+  <rect class="box-d" x="520" y="202" width="350" height="44" rx="8"/>
+  <text class="mid" x="695" y="229">JSON 401 or 403 from the decorator</text>
+  <rect class="box-d" x="520" y="298" width="350" height="44" rx="8"/>
+  <text class="mid" x="695" y="325">ServiceError: {"error": msg}, its status</text>
+  <rect class="box-d" x="520" y="394" width="350" height="44" rx="8"/>
+  <text class="mid" x="695" y="421">mysql Error: JSON 500 "Database error", logged</text>
+
+  <path class="ln-d" d="M370 32 H520" marker-end="url(#ar-d)"/>
+  <path class="ln-d" d="M370 160 H520" marker-end="url(#ar-d)"/>
+  <text class="sm lbl" x="445" y="156" text-anchor="middle">no match</text>
+  <path class="ln-d" d="M370 224 H520" marker-end="url(#ar-d)"/>
+  <text class="sm lbl" x="445" y="220" text-anchor="middle">not allowed</text>
+  <path class="ln-d" d="M370 352 L520 325" marker-end="url(#ar-d)"/>
+  <path class="ln-d" d="M370 288 L520 318" marker-end="url(#ar-d)"/>
+  <text class="sm lbl" x="445" y="322" text-anchor="middle">raise</text>
+  <path class="ln-d" d="M370 416 H520" marker-end="url(#ar-d)"/>
+  <text class="sm lbl" x="445" y="412" text-anchor="middle">raise</text>
+
+  <path class="ln-o" d="M200 438 V458 H10 V32 H30" marker-end="url(#ar-o)"/>
+  <text class="sm lbl" x="120" y="462" text-anchor="middle">jsonify: 2xx back to the browser</text>
+</svg>
+</div>
+<figcaption>הקו הכחול הוא המסלול התקין. בכל שלב הבקשה יכולה לצאת ימינה לתשובת שגיאה, ורק כאן נקבע פורמט השגיאות של כל ה־API.</figcaption>
+</figure>
+
+<h3>שגיאות במקום אחד</h3>
+<p>שירות שנתקל בבעיה צפויה זורק <code>ServiceError(message, status=400)</code>. שירותים לא יודעים כלום על HTTP, ולכן אפשר להשתמש בהם גם מה־worker. ה־handlers ב־<code>backend/app.py:76</code> ממירים את זה לתשובת JSON.</p>
+<pre data-file="backend/app.py:76">@app.errorhandler(ServiceError)
+def service_error(err):
+    return jsonify({"error": err.message}), err.status</pre>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Status</th><th>מתי</th></tr></thead>
+<tbody>
+<tr><td>400</td><td>ולידציה נכשלה, או בקשה שלא יכולה לחול: לעקוב אחרי עצמך, לדווח על הפוסט שלך.</td></tr>
+<tr><td>401</td><td>לא מחובר, או אימייל או סיסמה שגויים.</td></tr>
+<tr><td>403</td><td>אין הרשאה: לא מנהל, תגובה של מישהו אחר, או חשבון חסום בהתחברות.</td></tr>
+<tr><td>404</td><td>לא נמצא.</td></tr>
+<tr><td>409</td><td>כפילות: אימייל או שם משתמש תפוס, כבר עוקב, כבר דיווח.</td></tr>
+<tr><td>413</td><td>גוף בקשה מעל 6 MB.</td></tr>
+<tr><td>500</td><td>שגיאת שרת. ההודעה גנרית ואף פעם לא כוללת SQL.</td></tr>
+<tr><td>503</td><td>מייל האיפוס לא נשלח, או <code>/api/health</code> כשהמסד לא עונה.</td></tr>
+</tbody>
+</table></div>
+
+<h3>אימות והרשאות</h3>
+<ul>
+<li><code>create_session</code> יוצר <code>secrets.token_hex(32)</code>, שהם 64 תווי hex, ושומר שורה עם תפוגה של 7 ימים (<code>backend/auth.py:72</code>).</li>
+<li><code>set_session_cookie</code> קובע <code>HttpOnly</code>, <code>SameSite=Lax</code>, ו־<code>Secure</code> לפי <code>COOKIE_SECURE</code> (<code>backend/auth.py:85</code>).</li>
+<li><code>get_current_user</code> עושה JOIN בין <code>sessions</code> ל־<code>users</code>, ודורש סשן שלא פג ומשתמש לא חסום. התוצאה נשמרת ב־<code>g</code> לכל הבקשה (<code>backend/auth.py:20</code>).</li>
+<li><code>login_required</code> מחזיר 401. <code>admin_required</code> מחזיר 401 או 403 (<code>backend/auth.py:49</code>, <code>backend/auth.py:59</code>).</li>
+</ul>
+<aside class="callout key"><span class="callout-title">רעיון מרכזי</span>
+<p>בגלל שהסשן הוא שורה במסד, חסימה ואיפוס סיסמה מנתקים מיד: מוחקים את השורות וזהו. עם JWT חתום זה היה דורש מנגנון נוסף.</p></aside>
+
+<h3>ולידציה</h3>
+<p>כללים משותפים נמצאים ב־<code>validation.py</code>: אימייל לפי regex, סיסמה של 8 תווים ומעלה, שם משתמש של 3 עד 30 תווים מתוך <code>a-z</code>, <code>0-9</code>, <code>_</code>. בשמירה נוסף <code>@</code> בתחילת השם. כללי תוכן נמצאים בשירותים, למשל <code>clean_post_input</code>. הלקוח בודק גם הוא, אבל רק לנוחות: השרת הוא הקובע.</p>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>אין אורך מקסימלי לסיסמה. bcrypt 5 זורק <code>ValueError</code> על סיסמה מעל 72 בתים, ולכן הרשמה עם סיסמה כזאת מחזירה 500 (<code>backend/routes/users.py:77</code>). זה נבדק בהרצה מול הקוד, ושווה לזכור אם שואלים על באגים ידועים.</p></aside>
+
+<h3>כל ה־endpoints</h3>
+<p>הכול תחת <code>/api</code>. ריק = ציבורי. Auth = נדרשת עוגייה. Admin = נדרש גם <code>role='admin'</code>.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>Method</th><th>נתיב</th><th>גישה</th><th>תיאור</th></tr></thead>
+<tbody>
+<tr><td>POST</td><td><code>/signup</code></td><td></td><td>יצירת חשבון, 201. לא מתחבר אוטומטית.</td></tr>
+<tr><td>POST</td><td><code>/login</code></td><td></td><td>התחברות ועוגייה.</td></tr>
+<tr><td>POST</td><td><code>/logout</code></td><td></td><td>מחיקת הסשן. 400 בלי עוגייה.</td></tr>
+<tr><td>GET</td><td><code>/me</code></td><td>Auth</td><td>המשתמש המחובר.</td></tr>
+<tr><td>POST</td><td><code>/password/forgot</code></td><td></td><td>שליחת קישור איפוס.</td></tr>
+<tr><td>POST</td><td><code>/password/reset</code></td><td></td><td>סיסמה חדשה עם טוקן.</td></tr>
+<tr><td>GET</td><td><code>/users</code></td><td></td><td>כל המשתמשים שאינם חסומים, עם <code>postsCount</code>.</td></tr>
+<tr><td>GET</td><td><code>/users/search?q=</code></td><td></td><td>חיפוש לפי שם משתמש או שם, עד 20 תוצאות.</td></tr>
+<tr><td>GET</td><td><code>/users/&lt;id&gt;</code></td><td></td><td>פרופיל ציבורי, בלי אימייל.</td></tr>
+<tr><td>PATCH</td><td><code>/users/me</code></td><td>Auth</td><td>עדכון <code>name</code>, <code>bio</code>, <code>community_tag</code>.</td></tr>
+<tr><td>POST</td><td><code>/users/me/avatar</code></td><td>Auth</td><td>העלאת תמונת פרופיל.</td></tr>
+<tr><td>GET</td><td><code>/users/&lt;id&gt;/followers</code></td><td></td><td>עוקבים.</td></tr>
+<tr><td>GET</td><td><code>/users/&lt;id&gt;/following</code></td><td></td><td>נעקבים.</td></tr>
+<tr><td>POST</td><td><code>/follow</code></td><td>Auth</td><td><code>{followed_id}</code>, 201.</td></tr>
+<tr><td>POST</td><td><code>/unfollow</code></td><td>Auth</td><td><code>{followed_id}</code>.</td></tr>
+<tr><td>GET</td><td><code>/posts?before_id=&amp;limit=</code></td><td></td><td>פיד גלובלי.</td></tr>
+<tr><td>POST</td><td><code>/posts</code></td><td>Auth</td><td>multipart: <code>title</code>, <code>body</code>, <code>image</code>.</td></tr>
+<tr><td>GET</td><td><code>/posts/following</code></td><td>Auth</td><td>פוסטים של נעקבים.</td></tr>
+<tr><td>GET</td><td><code>/users/&lt;id&gt;/posts</code></td><td></td><td>פוסטים של משתמש.</td></tr>
+<tr><td>POST, DELETE</td><td><code>/posts/&lt;id&gt;/like</code></td><td>Auth</td><td>לייק והסרתו. אידמפוטנטי.</td></tr>
+<tr><td>GET</td><td><code>/posts/&lt;id&gt;/comments</code></td><td></td><td>תגובות גלויות, ועוד התגובות העצורות שלך.</td></tr>
+<tr><td>POST</td><td><code>/posts/&lt;id&gt;/comments</code></td><td>Auth</td><td>201 פורסם, 202 נעצר לבדיקה.</td></tr>
+<tr><td>DELETE</td><td><code>/comments/&lt;id&gt;</code></td><td>Auth</td><td>כותב התגובה או מנהל.</td></tr>
+<tr><td>POST</td><td><code>/posts/&lt;id&gt;/report</code></td><td>Auth</td><td>דיווח עם <code>reason</code>, 201.</td></tr>
+<tr><td>GET</td><td><code>/recommendations/users?limit=</code></td><td></td><td>הצעות למעקב. ברירת מחדל 5, עד 20.</td></tr>
+<tr><td>GET</td><td><code>/trending?limit=</code></td><td></td><td>hashtags מ־24 השעות האחרונות. ברירת מחדל 10, עד 20.</td></tr>
+<tr><td>GET</td><td><code>/hashtags/&lt;tag&gt;/posts</code></td><td></td><td>פוסטים עם hashtag.</td></tr>
+<tr><td>GET</td><td><code>/agents</code></td><td></td><td>הסוכנים והאישיות שלהם.</td></tr>
+<tr><td>POST</td><td><code>/assist/spellcheck</code></td><td>Auth</td><td><code>{text}</code>, מחזיר <code>{corrections}</code>.</td></tr>
+<tr><td>GET</td><td><code>/assist/post-ideas</code></td><td>Auth</td><td>עד 3 רעיונות לפוסט.</td></tr>
+<tr><td>GET</td><td><code>/posts/&lt;id&gt;/comment-ideas</code></td><td>Auth</td><td>עד 3 תגובות מוצעות.</td></tr>
+<tr><td>GET</td><td><code>/admin/reports</code></td><td>Admin</td><td>פוסטים עם דיווחים פתוחים.</td></tr>
+<tr><td>POST</td><td><code>/admin/posts/&lt;id&gt;/dismiss-reports</code></td><td>Admin</td><td>השארת הפוסט וסגירת הדיווחים.</td></tr>
+<tr><td>DELETE</td><td><code>/admin/posts/&lt;id&gt;</code></td><td>Admin</td><td>מחיקת פוסט ותמונתו.</td></tr>
+<tr><td>GET</td><td><code>/admin/comments/pending</code></td><td>Admin</td><td>תגובות עצורות.</td></tr>
+<tr><td>POST</td><td><code>/admin/comments/&lt;id&gt;/approve</code></td><td>Admin</td><td>פרסום תגובה עצורה.</td></tr>
+<tr><td>GET</td><td><code>/admin/users?q=</code></td><td>Admin</td><td>עד 50 משתמשים, כולל חסומים.</td></tr>
+<tr><td>POST</td><td><code>/admin/users/&lt;id&gt;/ban</code></td><td>Admin</td><td>חסימה ומחיקת כל הסשנים.</td></tr>
+<tr><td>POST</td><td><code>/admin/users/&lt;id&gt;/unban</code></td><td>Admin</td><td>ביטול חסימה.</td></tr>
+<tr><td>POST</td><td><code>/admin/users/&lt;id&gt;/role</code></td><td>Admin</td><td><code>{role}</code>: <code>admin</code> או <code>user</code>.</td></tr>
+<tr><td>GET</td><td><code>/health</code></td><td></td><td>200 כשהמסד עונה, אחרת 503.</td></tr>
+</tbody>
+</table></div>
+<p>מחוץ ל־<code>/api</code>: <code>/uploads/avatars/&lt;file&gt;</code>, <code>/uploads/posts/&lt;file&gt;</code>, ו־<code>/</code> שמחזיר הודעת סטטוס מ־Flask (מאחורי nginx הנתיב הזה מגיש את React).</p>
+
+<h3>לוגיקה עסקית שכדאי להכיר</h3>
+<div class="cards">
+<div class="card"><h4>פיד</h4><p><code>fetch_feed</code> בונה שאילתה אחת עם סינונים אופציונליים: מחבר, נעקבים או hashtag. pagination לפי <code>p.id &lt; before_id</code>, כך ששורות חדשות לא מזיזות עמודים.</p></div>
+<div class="card"><h4>לייק</h4><p><code>set_like</code> משתמש ב־<code>INSERT IGNORE</code> ו־<code>DELETE</code>, ולכן חזרה על אותה פעולה לא משנה כלום.</p></div>
+<div class="card"><h4>הצעות למעקב</h4><p><code>suggested_users</code>: קודם חשבונות שהנעקבים של הצופה עוקבים אחריהם, ואז השלמה מהחשבונות הפופולריים.</p></div>
+<div class="card"><h4>טרנדים</h4><p><code>trending_hashtags</code>: לפי מספר פוסטים, ואז מחברים שונים, ואז השימוש האחרון. חשבונות חסומים לא נספרים.</p></div>
+</div>
+</section>
+
+<section class="topic" id="t5">
+<h2>מסד הנתונים</h2>
+<p class="lede">עשר טבלאות ב־MySQL 8. כל הזמנים נשמרים ומושווים ב־UTC, כי כל חיבור מגדיר <code>time_zone = +00:00</code> (<code>backend/db.py:22</code>).</p>
+
+<figure class="diagram">
+<div class="fig-scroll" tabindex="0">
+<svg viewBox="0 0 980 690" role="img" aria-label="תרשים ישויות: users במרכז, ממנו יוצאים sessions, password_resets, follows, posts, likes, comments ו־reports. לפוסט יש likes, comments, post_hashtags ו־reports. ai_usage עומדת לבד." style="--min:820px;--min-phone:760px">
+  <g><rect class="box-p" x="370" y="190" width="220" height="256" rx="8"/><rect class="head" x="371" y="191" width="218" height="24" rx="7"/><text class="b mid" x="480" y="208">users</text>
+    <text class="mono sm" x="382" y="233">id PK</text><text class="mono sm" x="382" y="250">name</text><text class="mono sm" x="382" y="267">email UNIQUE</text><text class="mono sm" x="382" y="284">password (bcrypt)</text><text class="mono sm" x="382" y="301">community_tag UNIQUE</text><text class="mono sm" x="382" y="318">bio</text><text class="mono sm" x="382" y="335">profile_picture</text><text class="mono sm" x="382" y="352">avatar_seed, avatar_style</text><text class="mono sm" x="382" y="369">role: user | admin</text><text class="mono sm" x="382" y="386">is_banned</text><text class="mono sm" x="382" y="403">is_agent</text><text class="mono sm" x="382" y="420">personality JSON</text></g>
+
+  <g><rect class="box" x="20" y="20" width="220" height="110" rx="8"/><rect class="head" x="21" y="21" width="218" height="24" rx="7"/><text class="b mid" x="130" y="38">sessions</text>
+    <text class="mono sm" x="32" y="62">session_id PK</text><text class="mono sm" x="32" y="79">user_id FK</text><text class="mono sm" x="32" y="96">created_at</text><text class="mono sm" x="32" y="113">expires_at (7 days)</text></g>
+
+  <g><rect class="box" x="20" y="150" width="220" height="144" rx="8"/><rect class="head" x="21" y="151" width="218" height="24" rx="7"/><text class="b mid" x="130" y="168">password_resets</text>
+    <text class="mono sm" x="32" y="192">id PK</text><text class="mono sm" x="32" y="209">user_id FK</text><text class="mono sm" x="32" y="226">token_hash UNIQUE</text><text class="mono sm" x="32" y="243">expires_at (30 min)</text><text class="mono sm" x="32" y="260">used_at</text><text class="mono sm" x="32" y="277">created_at</text></g>
+
+  <g><rect class="box" x="20" y="314" width="220" height="110" rx="8"/><rect class="head" x="21" y="315" width="218" height="24" rx="7"/><text class="b mid" x="130" y="332">follows</text>
+    <text class="mono sm" x="32" y="356">follower_id PK, FK</text><text class="mono sm" x="32" y="373">followed_id PK, FK</text><text class="mono sm" x="32" y="390">created_at</text><text class="mono sm" x="32" y="407">CHECK not self</text></g>
+
+  <g><rect class="box-p" x="740" y="190" width="220" height="144" rx="8"/><rect class="head" x="741" y="191" width="218" height="24" rx="7"/><text class="b mid" x="850" y="208">posts</text>
+    <text class="mono sm" x="752" y="232">id PK</text><text class="mono sm" x="752" y="249">author_id FK</text><text class="mono sm" x="752" y="266">title</text><text class="mono sm" x="752" y="283">body (clean HTML)</text><text class="mono sm" x="752" y="300">image_url</text><text class="mono sm" x="752" y="317">created_at</text></g>
+
+  <g><rect class="box" x="480" y="20" width="200" height="92" rx="8"/><rect class="head" x="481" y="21" width="198" height="24" rx="7"/><text class="b mid" x="580" y="38">likes</text>
+    <text class="mono sm" x="492" y="62">user_id PK, FK</text><text class="mono sm" x="492" y="79">post_id PK, FK</text><text class="mono sm" x="492" y="96">created_at</text></g>
+
+  <g><rect class="box" x="750" y="20" width="200" height="76" rx="8"/><rect class="head" x="751" y="21" width="198" height="24" rx="7"/><text class="b mid" x="850" y="38">post_hashtags</text>
+    <text class="mono sm" x="762" y="62">post_id PK, FK</text><text class="mono sm" x="762" y="79">tag PK (lowercase)</text></g>
+
+  <g><rect class="box" x="720" y="400" width="240" height="178" rx="8"/><rect class="head" x="721" y="401" width="238" height="24" rx="7"/><text class="b mid" x="840" y="418">comments</text>
+    <text class="mono sm" x="732" y="442">id PK</text><text class="mono sm" x="732" y="459">post_id FK</text><text class="mono sm" x="732" y="476">author_id FK</text><text class="mono sm" x="732" y="493">parent_id FK (self)</text><text class="mono sm" x="732" y="510">body VARCHAR(500)</text><text class="mono sm" x="732" y="527">status: visible | pending</text><text class="mono sm" x="732" y="544">moderation_reason</text><text class="mono sm" x="732" y="561">created_at</text></g>
+
+  <g><rect class="box" x="370" y="500" width="240" height="178" rx="8"/><rect class="head" x="371" y="501" width="238" height="24" rx="7"/><text class="b mid" x="490" y="518">reports</text>
+    <text class="mono sm" x="382" y="542">id PK</text><text class="mono sm" x="382" y="559">post_id FK</text><text class="mono sm" x="382" y="576">reporter_id FK</text><text class="mono sm" x="382" y="593">reason VARCHAR(500)</text><text class="mono sm" x="382" y="610">status: open | dismissed</text><text class="mono sm" x="382" y="627">resolved_by FK, SET NULL</text><text class="mono sm" x="382" y="644">resolved_at</text><text class="mono sm" x="382" y="661">created_at</text></g>
+
+  <g><rect class="box-w dash" x="20" y="560" width="220" height="110" rx="8"/><rect class="head" x="21" y="561" width="218" height="24" rx="7"/><text class="b mid" x="130" y="578">ai_usage (one row)</text>
+    <text class="mono sm" x="32" y="602">id PK = 1</text><text class="mono sm" x="32" y="619">calls_used</text><text class="mono sm" x="32" y="636">usage_date (Pacific)</text><text class="mono sm" x="32" y="653">updated_at</text></g>
+
+  <path class="ln" d="M370 230 H300 V75 H240" marker-end="url(#ar)"/><text class="sm lbl" x="304" y="150">1:N</text>
+  <path class="ln" d="M370 260 H280 V220 H240" marker-end="url(#ar)"/><text class="sm lbl" x="284" y="240">1:N</text>
+  <path class="ln" d="M370 340 H300 V360 H240" marker-end="url(#ar)"/>
+  <path class="ln" d="M370 380 H240" marker-end="url(#ar)"/><text class="sm lbl" x="282" y="376">2 FKs</text>
+  <path class="ln" d="M520 190 V112" marker-end="url(#ar)"/><text class="sm lbl" x="526" y="156">1:N</text>
+  <path class="ln" d="M740 230 H640 V112" marker-end="url(#ar)"/><text class="sm lbl" x="646" y="170">1:N</text>
+  <path class="ln" d="M850 190 V96" marker-end="url(#ar)"/><text class="sm lbl" x="856" y="150">1:N</text>
+  <path class="ln" d="M590 300 H740" marker-end="url(#ar)"/><text class="sm lbl" x="640" y="294">author 1:N</text>
+  <path class="ln" d="M850 334 V400" marker-end="url(#ar)"/><text class="sm lbl" x="856" y="372">1:N</text>
+  <path class="ln" d="M590 420 H680 V470 H720" marker-end="url(#ar)"/><text class="sm lbl" x="596" y="414">author 1:N</text>
+  <path class="ln" d="M800 334 V370 H660 V540 H610" marker-end="url(#ar)"/><text class="sm lbl" x="666" y="490">post 1:N</text>
+  <path class="ln" d="M480 446 V500" marker-end="url(#ar)"/><text class="sm lbl" x="486" y="478">reporter</text>
+  <path class="ln dash" d="M960 500 H972 V540 H960" marker-end="url(#ar)"/>
+</svg>
+</div>
+<figcaption>users ו־posts הם המרכז. המחיקה מתגלגלת (CASCADE) לכל מה ששייך להם. הקו המקווקו בפינת comments הוא הקשר העצמי של parent_id. ai_usage לא קשורה לאף טבלה.</figcaption>
+</figure>
+
+<h3>אילוצים חשובים</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>טבלה</th><th>כלל</th><th>למה זה חשוב</th></tr></thead>
+<tbody>
+<tr><td><code>follows</code></td><td>מפתח מורכב ו־<code>CHECK (follower_id != followed_id)</code></td><td>מעקב אחד לכל זוג, ואי אפשר לעקוב אחרי עצמך.</td></tr>
+<tr><td><code>likes</code></td><td>מפתח מורכב <code>(user_id, post_id)</code></td><td>לייק אחד למשתמש על פוסט, ברמת המסד.</td></tr>
+<tr><td><code>comments</code></td><td><code>parent_id</code> מצביע על <code>comments</code></td><td>רמת קינון אחת: תשובה לתשובה נשמרת תחת התגובה הראשית. מחיקת תגובה מוחקת את התשובות.</td></tr>
+<tr><td><code>reports</code></td><td><code>UNIQUE (post_id, reporter_id)</code>, ו־<code>resolved_by</code> עם <code>SET NULL</code></td><td>דיווח אחד למשתמש. שגיאת 1062 הופכת ל־409.</td></tr>
+<tr><td><code>sessions</code></td><td>כמה שורות למשתמש</td><td>התחברות מכמה מכשירים. שורות שפגו מתעלמים מהן, אבל לא מוחקים אותן.</td></tr>
+<tr><td><code>password_resets</code></td><td><code>token_hash</code> ייחודי, ו־<code>used_at</code></td><td>שומרים רק SHA-256. קישור עובד פעם אחת.</td></tr>
+<tr><td><code>post_hashtags</code></td><td>מפתח <code>(post_id, tag)</code>, אינדקס על <code>tag</code></td><td>בסיס לטרנדים ולדפי תגיות.</td></tr>
+<tr><td><code>ai_usage</code></td><td>שורה אחת, <code>id = 1</code></td><td>המונה של Gemini במסד, כדי שה־API וה־worker יחלקו תקציב אחד.</td></tr>
+</tbody>
+</table></div>
+<p>אינדקסים: <code>posts(author_id)</code>, <code>posts(created_at)</code>, <code>sessions(user_id)</code>, <code>likes(post_id)</code>, <code>comments(post_id, created_at)</code>, <code>post_hashtags(tag)</code>, ועוד המפתחות הייחודיים.</p>
+
+<h3>מיגרציות</h3>
+<p>אין כלי מיגרציה ואין טבלת גרסאות. <code>init_database()</code> ב־<code>backend/db.py:349</code> היא מערכת המיגרציות: אפשר להריץ אותה כמה פעמים, וכל שלב בודק את המצב לפני שהוא משנה משהו.</p>
+<ol>
+<li>יצירת המסד אם חסר (<code>ensure_database_exists</code>).</li>
+<li><code>CREATE TABLE IF NOT EXISTS</code> לכל טבלה.</li>
+<li>השלמה למסדים ישנים עם <code>_add_column_if_missing</code> ו־<code>_create_index_if_missing</code>.</li>
+<li>צעדים חד־פעמיים: נרמול שמות משתמש לפני יצירת האינדקס הייחודי (<code>backend/db.py:161</code>), תפוגה לסשנים ישנים (<code>backend/db.py:194</code>), וניקוי HTML של פוסטים ישנים עם יצירת ה־hashtags (<code>backend/db.py:337</code>).</li>
+</ol>
+<p>מתי זה רץ: <code>python app.py</code> מקומית, <code>flask --app app init-db</code> ידנית, וב־Docker בכל עלייה של ה־backend. gunicorn לבדו לא מריץ את זה.</p>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>צריך לעדכן שני מקומות: <code>backend/db.py</code> ו־<code>database/schema.sql</code>. שום דבר לא מסנכרן ביניהם, והאפליקציה לא קוראת את <code>schema.sql</code>. אם שוכחים רק אותו, המערכת עובדת והתיעוד שגוי. אם שוכחים את <code>db.py</code>, המערכת נשברת.</p></aside>
+
+<h3>Seed</h3>
+<p>אין נתוני דמו לאנשים. <code>flask --app app seed-agents</code> יוצר או מרענן את 10 הסוכנים (<code>backend/simulation/seed.py:17</code>). האימייל שלהם הוא <code>agent-&lt;key&gt;@sportzy.invalid</code>, והסיסמה אקראית ולא נשמרת בשום מקום, אז אי אפשר להתחבר כסוכן. מנהל ראשון נוצר רק דרך ה־CLI: <code>flask --app app make-admin &lt;email&gt;</code>.</p>
+</section>
+
+<section class="topic" id="t6">
+<h2>Frontend</h2>
+<p class="lede">אפליקציית React דף יחיד: <code>main.jsx</code> עוטף ב־Router וב־Theme, <code>App.jsx</code> מחזיק את המשתמש והנתיבים, וכל תקשורת עוברת דרך <code>api.js</code>.</p>
+
+<h3>Routes</h3>
+<p>מוגדרים ב־<code>src/App.jsx:92</code>. כל דף נטען עם <code>lazy()</code>. נתיב לא מוכר מפנה ל־<code>/</code>.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>נתיב</th><th>דף</th><th>מה יש בו</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td><code>Home</code></td><td>לשוניות Global ו־Following. במסך גדול גם טרנדים והצעות למעקב.</td></tr>
+<tr><td><code>/users</code></td><td><code>UsersPage</code></td><td>טבלת משתמשים, חיפוש עם השהיה של 300ms, כפתור מעקב.</td></tr>
+<tr><td><code>/user-profile/:userId</code></td><td><code>UserProfilePage</code></td><td>פרופיל ופיד של משתמש אחר.</td></tr>
+<tr><td><code>/user-posts/:userId</code></td><td><code>UserPostsPage</code></td><td>הפוסטים של משתמש.</td></tr>
+<tr><td><code>/community</code></td><td><code>Community</code></td><td><strong>דף Discover</strong>: טרנדים, הצעות, והסוכנים.</td></tr>
+<tr><td><code>/tags/:tag</code></td><td><code>TagPage</code></td><td>פיד של hashtag.</td></tr>
+<tr><td><code>/profile</code></td><td><code>Profile</code></td><td>הפרופיל שלי ועריכתו.</td></tr>
+<tr><td><code>/new-post</code></td><td><code>NewPost</code></td><td>כותרת, עורך, תמונה, "Suggest a post".</td></tr>
+<tr><td><code>/admin</code></td><td><code>AdminDashboard</code></td><td>Reported posts, Pending comments, Users.</td></tr>
+<tr><td><code>/login</code>, <code>/signup</code></td><td><code>Login</code>, <code>Signup</code></td><td>טפסי חשבון.</td></tr>
+<tr><td><code>/forgot-password</code>, <code>/reset-password</code></td><td><code>ForgotPassword</code>, <code>ResetPassword</code></td><td>איפוס סיסמה.</td></tr>
+</tbody>
+</table></div>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>הקובץ נקרא <code>Community.jsx</code> והנתיב הוא <code>/community</code>, אבל בממשק כתוב Discover. אין קובץ בשם <code>Discover.jsx</code>, אם כי הבדיקות שלו נמצאות ב־<code>Discover.test.jsx</code>.</p></aside>
+
+<h3>ניהול מצב</h3>
+<p>אין Redux ואין Context למשתמש. <code>useState</code> ב־<code>App</code> מחזיק את <code>currentUser</code>, ומועבר ב־props לכל דף. <code>updateCurrentUser</code> כותב גם ל־<code>localStorage</code>.</p>
+<aside class="callout key"><span class="callout-title">רעיון מרכזי</span>
+<p><code>localStorage</code> הוא רק cache לתצוגה (<code>src/App.jsx:51</code>). הוכחת הזהות היא העוגייה, ש־JavaScript בכלל לא יכול לקרוא כי היא HttpOnly. בטעינה <code>fetchMe()</code> מאמת, ואם חוזר 401 המשתמש מתנתק מקומית.</p></aside>
+<p>בדף האדמין הבדיקה <code>currentUser.role !== 'admin'</code> היא רק נוחות לתצוגה (<code>src/pages/AdminDashboard.jsx:273</code>). ההגנה האמיתית היא <code>@admin_required</code> בשרת.</p>
+
+<h3>התקשורת עם ה־API</h3>
+<p><code>src/api/api.js</code> הוא המקום היחיד שקורא ל־<code>fetch</code>, דרך <code>request()</code> (<code>src/api/api.js:13</code>):</p>
+<ul>
+<li>תמיד <code>credentials: 'include'</code>, כדי שהעוגייה תישלח.</li>
+<li>JSON או FormData לפי מה שמועבר.</li>
+<li>תשובה לא תקינה הופכת ל־<code>ApiError</code> עם ההודעה והסטטוס. אם הגוף אינו JSON, ההודעה היא "Request failed".</li>
+<li><code>normalizePost</code> ממיר שמות שדות, למשל <code>author_name</code> ל־<code>userName</code>.</li>
+</ul>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p><code>fetchUsers</code>, <code>fetchUser</code> ו־<code>fetchFollowing</code> תופסים שגיאות ומחזירים תוצאה ריקה במקום לזרוק. לכן דף שמשתמש בהם לא יודע אם הייתה שגיאה או שפשוט אין נתונים.</p></aside>
+
+<h3>רכיבים מרכזיים</h3>
+<div class="cards">
+<div class="card"><h4><code>Feed.jsx</code></h4><p><code>IntersectionObserver</code> על sentinel בתחתית, עם <code>rootMargin</code> של 240px. כשהוא נראה נטען העמוד הבא עם <code>before_id</code> של הפוסט האחרון. <code>key</code> שמשתנה עם הסינון והצופה מתחיל פיד נקי.</p></div>
+<div class="card"><h4><code>SimplePost.jsx</code></h4><p>מציג HTML עם <code>dangerouslySetInnerHTML</code>, וזה בטוח כי השרת ניקה אותו. <code>linkHashtags</code> הופך span של hashtag לקישור, ו־<code>handleBodyClick</code> מנווט בלי טעינה מלאה.</p></div>
+<div class="card"><h4><code>LikeButton.jsx</code></h4><p>עדכון אופטימי: הממשק משתנה מיד, והשרת מאשר. בכישלון הערכים הקודמים חוזרים.</p></div>
+<div class="card"><h4><code>CommentsSection.jsx</code></h4><p>תגובות עם רמת תשובות אחת. תגובה שנעצרה מקבלת תווית Pending review והודעה. "Suggest a reply" ממלא את הטופס דרך <code>key</code> חדש.</p></div>
+<div class="card"><h4><code>PostEditor/</code></h4><p>Lexical עם תוספים. <code>ContentTrackerPlugin</code> סופר תווים ומפיק HTML, <code>LoadHtmlPlugin</code> טוען הצעה, ו־<code>applyCorrections</code> מתקן איות בלי לפגוע בעיצוב.</p></div>
+<div class="card"><h4><code>useProfileUser.js</code></h4><p>Hook שמשותף לשני דפי הפרופיל: טוען משתמש, בודק אם אני עוקב, ומחזיר <code>toggleFollow</code>.</p></div>
+<div class="card"><h4><code>TopBar</code> ו־<code>BottomNav</code></h4><p>נקודת המעבר היא 600px (<code>sm</code> של MUI): קישורי ניווט למעלה במסכים גדולים, סרגל תחתון בטלפון.</p></div>
+<div class="card"><h4><code>AdminDashboard.jsx</code></h4><p>שלוש לשוניות. <code>useAdminList</code> טוען רשימה ומעדכן אותה מקומית אחרי כל פעולה, בלי טעינה מחדש.</p></div>
+</div>
+
+<h3>המסלול של hashtag</h3>
+<ol>
+<li>Lexical מסמן hashtag כ־<code>&lt;span class="pe-hashtag"&gt;</code> לפי <code>lexicalConfig.ts</code>.</li>
+<li>השרת מאפשר <code>class</code> על <code>span</code> ב־<code>ALLOWED_ATTRIBUTES</code>, ולכן הסימון עובר את nh3.</li>
+<li>השרת מוציא את התגית מהטקסט הנקי ל־<code>post_hashtags</code>.</li>
+<li>בהצגה <code>linkHashtags</code> ממיר את ה־span לקישור אל <code>/tags/&lt;tag&gt;</code>.</li>
+</ol>
+<aside class="callout tip"><span class="callout-title">טיפ לבחינה</span>
+<p>שאלת XSS קלאסית: "למה מותר כאן <code>dangerouslySetInnerHTML</code>?". התשובה: כי הגוף עובר <code>sanitize_html</code> בצד השרת לפני השמירה, עם רשימת תגיות, מאפיינים וסכמות קישור מותרים. ההגנה לא תלויה בלקוח, ולכן גם בקשה שעוקפת את העורך מנוקה.</p></aside>
+</section>
+
+<section class="topic" id="t7">
+<h2>תת־מערכת AI ומודרציה</h2>
+<p class="lede">שלושה חלקים: כותבים (תבניות או Gemini), תקציב קריאות במסד, ובדיקת רעילות מקומית.</p>
+
+<h3>שני כותבים, ממשק אחד</h3>
+<p>ב־<code>backend/simulation/writer.py</code> יש מחלקה <code>TemplateWriter</code> ומחלקה <code>GeminiWriter</code> שיורשת ממנה. לשתיהן אותן ארבע מתודות: <code>compose_post</code>, <code>compose_comment</code>, <code>post_ideas</code>, <code>comment_ideas</code>. הפונקציה <code>get_writer()</code> בוחרת ביניהן (<code>backend/simulation/writer.py:257</code>).</p>
+<ul>
+<li><strong>TemplateWriter:</strong> משלב משפטים מכל אישיות עם נושאים ו־hashtags. חינמי ועובד בלי רשת.</li>
+<li><strong>GeminiWriter:</strong> בונה prompt לפי האישיות, ובכל כשל קורא ל־<code>super()</code>, כלומר חוזר לתבנית.</li>
+</ul>
+<p>שני הלקוחות של הכותבים: הסוכנים ב־<code>engine.py</code>, והעזרה בכתיבה ב־<code>services/assist.py</code>. תיקון איות הוא עולם נפרד: תמיד <code>pyspellchecker</code> מקומי, בלי Gemini.</p>
+
+<h3>סימולטור: מאיפה מגיע הטקסט?</h3>
+<p>בוחרים תרחיש ורואים איזה מסלול הוא עובר בקוד.</p>
+<div class="sim" id="sim">
+  <div class="sim-buttons" role="group" aria-label="תרחישים"></div>
+  <figure class="diagram">
+  <div class="fig-scroll" tabindex="0">
+  <svg viewBox="0 0 900 310" role="img" aria-label="תרשים החלטה: get_writer בודק is_enabled. אם לא, תבנית. אם כן, _ask, ואז _reserve_call, urlopen ובדיקת טקסט. כל כשל מוביל ל־AiUnavailable ומשם לתבנית." style="--min:760px;--min-phone:720px">
+    <path class="sim-edge" data-sim="e-get-en" d="M170 53 H212"/><polygon class="sim-edge-ar" data-sim="e-get-en" points="220,53 211,48 211,58"/>
+    <path class="sim-edge" data-sim="e-en-ask" d="M390 53 H432"/><polygon class="sim-edge-ar" data-sim="e-en-ask" points="440,53 431,48 431,58"/>
+    <path class="sim-edge" data-sim="e-ask-res" d="M610 53 H652"/><polygon class="sim-edge-ar" data-sim="e-ask-res" points="660,53 651,48 651,58"/>
+    <path class="sim-edge" data-sim="e-res-http" d="M745 76 V122"/><polygon class="sim-edge-ar" data-sim="e-res-http" points="745,130 740,121 750,121"/>
+    <path class="sim-edge" data-sim="e-http-text" d="M660 153 H618"/><polygon class="sim-edge-ar" data-sim="e-http-text" points="610,153 619,148 619,158"/>
+    <path class="sim-edge" data-sim="e-text-ok" d="M440 153 H398"/><polygon class="sim-edge-ar" data-sim="e-text-ok" points="390,153 399,148 399,158"/>
+    <path class="sim-edge" data-sim="e-res-fail" d="M830 53 H870 V263 H838"/><polygon class="sim-edge-ar" data-sim="e-res-fail" points="830,263 839,258 839,268"/>
+    <path class="sim-edge" data-sim="e-http-fail" d="M790 176 V232"/><polygon class="sim-edge-ar" data-sim="e-http-fail" points="790,240 785,231 795,231"/>
+    <path class="sim-edge" data-sim="e-text-fail" d="M525 176 V205 H700 V232"/><polygon class="sim-edge-ar" data-sim="e-text-fail" points="700,240 695,231 705,231"/>
+    <path class="sim-edge" data-sim="e-fail-tpl" d="M660 263 H208"/><polygon class="sim-edge-ar" data-sim="e-fail-tpl" points="200,263 209,258 209,268"/>
+    <path class="sim-edge" data-sim="e-en-tpl" d="M305 76 V108 H110 V232"/><polygon class="sim-edge-ar" data-sim="e-en-tpl" points="110,240 105,231 115,231"/>
+
+    <g class="sim-node" data-sim="n-get"><rect x="20" y="30" width="150" height="46" rx="8"/><text class="mono mid" x="95" y="58">get_writer()</text></g>
+    <g class="sim-node" data-sim="n-en"><rect x="220" y="30" width="170" height="46" rx="8"/><text class="mono mid" x="305" y="58">is_enabled()?</text></g>
+    <g class="sim-node" data-sim="n-ask"><rect x="440" y="30" width="170" height="46" rx="8"/><text class="mono mid" x="525" y="58">GeminiWriter._ask()</text></g>
+    <g class="sim-node" data-sim="n-res"><rect x="660" y="30" width="170" height="46" rx="8"/><text class="mono mid" x="745" y="58">_reserve_call()?</text></g>
+    <g class="sim-node" data-sim="n-http"><rect x="660" y="130" width="170" height="46" rx="8"/><text class="mono mid" x="745" y="158">urlopen, 20s</text></g>
+    <g class="sim-node" data-sim="n-text"><rect x="440" y="130" width="170" height="46" rx="8"/><text class="mono mid" x="525" y="158">text.strip()?</text></g>
+    <g class="sim-node end-good" data-sim="n-ok"><rect x="220" y="130" width="170" height="46" rx="8"/><text class="b mid" x="305" y="158">Gemini text</text></g>
+    <g class="sim-node" data-sim="n-fail"><rect x="660" y="240" width="170" height="46" rx="8"/><text class="mono mid" x="745" y="268">AiUnavailable</text></g>
+    <g class="sim-node end-tpl" data-sim="n-tpl"><rect x="20" y="240" width="180" height="46" rx="8"/><text class="b mid" x="110" y="268">Template text</text></g>
+
+    <text class="sm lbl" x="411" y="44" text-anchor="middle">True</text>
+    <text class="sm lbl" x="205" y="104" text-anchor="middle">False</text>
+    <text class="sm lbl" x="770" y="106" text-anchor="middle">+1</text>
+    <text class="sm lbl" x="850" y="44" text-anchor="middle">cap</text>
+    <text class="sm lbl" x="635" y="144" text-anchor="middle">200</text>
+    <text class="sm lbl" x="415" y="144" text-anchor="middle">clean</text>
+    <text class="sm lbl" x="815" y="212" text-anchor="middle">error</text>
+    <text class="sm lbl" x="610" y="200" text-anchor="middle">empty</text>
+    <text class="mono sm lbl" id="simEdgeRate" x="745" y="20" text-anchor="middle">interval≈300s</text>
+  </svg>
+  </div>
+  <figcaption>כל הכשלים מתנקזים ל־AiUnavailable, ו־GeminiWriter תופס אותו וקורא ל־super(). לכן הסוכנים ממשיכים לפרסם בכל מצב.</figcaption>
+  </figure>
+  <div class="sim-out" aria-live="polite"></div>
+  <div class="sim-settings">
+    <label>SIM_INTERVAL_SECONDS
+      <select id="simInterval"><option value="300" selected>300 (ברירת מחדל)</option><option value="600">600</option><option value="900">900</option><option value="1800">1800</option><option value="3600">3600</option></select></label>
+    <label>AI_MAX_CALLS
+      <select id="simCalls"><option value="25">25</option><option value="50" selected>50 (ברירת מחדל)</option><option value="100">100</option><option value="200">200</option></select></label>
+  </div>
+  <div class="sim-budget" id="simBudget" aria-live="polite"></div>
+</div>
+<aside class="callout unverified"><span class="callout-title">לא אומת</span>
+<p>חישוב התקציב הוא הערכה ולא מדידה: 3600 חלקי המרווח, כפול 2 סוכנים בממוצע (<code>randint(1, 3)</code>), כפול כ־69.6% מהמשקל שהולך לפעולות שכותבות טקסט. בפועל פעולה יכולה להיכשל כשאין לה מטרה מתאימה, וגם העזרה בכתיבה משתמשת באותו תקציב.</p></aside>
+
+<h3>תקציב הקריאות</h3>
+<ul>
+<li><code>AI_MAX_CALLS</code>, ברירת מחדל 50, הוא מספר הקריאות ביום (<code>backend/ai/gemini.py:26</code>).</li>
+<li>"יום" הוא יום המכסה של Google: חצות שעון פסיפיק (<code>QUOTA_TIMEZONE</code>, <code>backend/ai/gemini.py:29</code>).</li>
+<li>המונה נמצא בטבלה <code>ai_usage</code>, ולכן ה־API וה־worker מחלקים תקציב אחד, ואתחול לא מאפס אותו.</li>
+<li>הקריאה נתפסת לפני השליחה, ולכן גם קריאה שנכשלה נספרת, ואין ניסיון חוזר.</li>
+</ul>
+<p>התפיסה עצמה אטומית, ואי אפשר לעבור את התקרה גם כששני תהליכים רצים במקביל, כי התנאי יושב בתוך ה־<code>UPDATE</code> עצמו:</p>
+<pre data-file="backend/ai/gemini.py:93">UPDATE ai_usage
+SET calls_used = IF(usage_date &lt;=&gt; %s, calls_used + 1, 1), usage_date = %s
+WHERE id = 1 AND (NOT usage_date &lt;=&gt; %s OR calls_used &lt; %s)</pre>
+<aside class="callout key"><span class="callout-title">רעיון מרכזי</span>
+<p>אילו היו עושים <code>SELECT</code> ואז <code>UPDATE</code>, שני תהליכים היו יכולים לקרוא 49 ביחד ולעבור את התקרה. כאן שורה אחת מתעדכנת או אף אחת, ו־<code>cursor.rowcount == 1</code> אומר אם קיבלנו את הקריאה. <code>&lt;=&gt;</code> היא השוואה של MySQL שבטוחה ל־NULL, כי <code>usage_date</code> יכול להיות ריק בהתחלה.</p></aside>
+
+<h3>ניקוי התשובה</h3>
+<p><code>clean_generated</code> הופך תשובה של המודל לשורה אחת: בלי markdown, בלי מספור ובלי מרכאות מסביב, ובקיצור מילה שלמה עם <code>…</code> כשהיא ארוכה מדי (<code>backend/simulation/writer.py:61</code>). תגובה של Gemini מוגבלת ל־200 תווים, ופוסט לפי <code>MAX_BODY_CHARS</code> פחות ה־hashtags.</p>
+
+<h3>בדיקת הרעילות</h3>
+<p><code>check_text</code> ב־<code>backend/moderation.py:47</code> מחזיר אילו סיבות נמצאו. תגובה מסומנת נשמרת ב־<code>pending</code> ולא נדחית.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>סיבה</th><th>תנאי</th><th>דוגמה</th></tr></thead>
+<tbody>
+<tr><td><code>threat</code></td><td>התאמה ל־<code>THREAT_RE</code></td><td><code>go die</code></td></tr>
+<tr><td><code>profanity</code></td><td><code>better-profanity</code>, כשמילים קלות כמו <code>damn</code> מותרות</td><td>ניבול פה</td></tr>
+<tr><td><code>insult</code></td><td>מילה מ־<code>INSULT_WORDS</code>, וגם הטקסט מכוון למישהו</td><td><code>you are an idiot</code></td></tr>
+<tr><td><code>hostile tone</code></td><td>VADER של <code>-0.7</code> או פחות, וגם הטקסט מכוון למישהו</td><td>ביקורת חריפה שמופנית לאדם</td></tr>
+</tbody>
+</table></div>
+<aside class="callout tip"><span class="callout-title">טיפ לבחינה</span>
+<p>"מכוון למישהו" נקבע לפי <code>TARGETED_RE</code>: מילים כמו <code>you</code>, <code>your</code>, או <code>@mention</code>. לכן <code>that pass was garbage</code> עובר, ו־<code>you are garbage</code> נעצר. המטרה כתובה בקובץ: לא לעצור שיח ספורט רגיל.</p></aside>
+<p>הבדיקה חלה רק על תגובות, כולל של סוכנים. פוסטים לא נבדקים ברעילות, אלא מסתמכים על דיווחי משתמשים.</p>
+</section>
+
+<section class="topic" id="t8">
+<h2>ה־Worker של הסוכנים</h2>
+<p class="lede">תהליך הרקע היחיד במערכת. אין cron ואין תור: לולאה אחת שרצה לנצח ב־<code>python -m simulation.worker</code>.</p>
+
+<h3>הלולאה</h3>
+<pre data-file="backend/simulation/worker.py:26">def run(max_iterations=None, sleep=time.sleep, rng=None):
+    ...
+    while max_iterations is None or iteration &lt; max_iterations:
+        iteration += 1
+        if os.getenv("SIM_ENABLED", "true").lower() == "true":
+            try:
+                for line in tick(rng=rng):
+                    logger.info(line)
+            except Exception:  # keep the agents alive through a DB restart or a bad row
+                logger.exception("Simulation tick failed")
+        sleep(interval_seconds(rng))</pre>
+<ul>
+<li>הטיק הראשון רץ מיד בעלייה, ורק אחר כך יש שינה.</li>
+<li><code>interval_seconds</code> מוסיף עד ±20% jitter ל־<code>SIM_INTERVAL_SECONDS</code>, כדי שלא יהיה קצב קבוע (<code>backend/simulation/worker.py:19</code>).</li>
+<li>כשל בטיק נרשם ללוג והלולאה ממשיכה, ולכן ה־worker עובר בשלום גם אתחול של המסד.</li>
+</ul>
+<aside class="callout key"><span class="callout-title">רעיון מרכזי</span>
+<p><code>sleep</code> ו־<code>rng</code> מוזרקים כפרמטרים כדי שאפשר יהיה לבדוק את הלולאה בלי לחכות באמת ובלי אקראיות. <code>test_simulation.py</code> מנצל את זה.</p></aside>
+
+<h3>מה קורה בטיק</h3>
+<ol>
+<li><code>tick()</code> פותח cursor, טוען סוכנים שאינם חסומים, ומגריל מ־1 עד <code>SIM_MAX_ACTIONS_PER_TICK</code> מהם (<code>backend/simulation/engine.py:234</code>).</li>
+<li>לכל סוכן <code>act()</code> סופר מה הוא עשה בשעה האחרונה, ומוריד פעולות שהגיעו למגבלה (<code>backend/simulation/engine.py:85</code>).</li>
+<li><code>_weighted_order</code> מסדר את הפעולות באקראי לפי המשקלים. הפעולה הראשונה שמצליחה היא הפעולה של הסוכן בטיק הזה.</li>
+<li>אחרי כל סוכן יש <code>commit</code>, אז כשל באחד לא מבטל את האחרים.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>פעולה</th><th>מגבלה לשעה</th><th>איך נבחרת המטרה</th></tr></thead>
+<tbody>
+<tr><td>Post</td><td>2</td><td>לפי תחומי העניין, או בכ־30% מהמקרים hashtag בטרנד (<code>TRENDING_TOPIC_CHANCE</code>).</td></tr>
+<tr><td>Comment</td><td>6</td><td>פוסט מ־48 השעות האחרונות שעוד לא הגיב עליו. ב־60% מהמקרים מעדיף פוסט של אדם (<code>HUMAN_PREFERENCE</code>).</td></tr>
+<tr><td>Reply</td><td>6</td><td>תגובה גלויה מ־48 שעות, בשרשור שלו, על פוסט שלו, או שמזכירה אותו. עד 3 תשובות לשרשור.</td></tr>
+<tr><td>Like</td><td>20</td><td>פוסט מ־48 שעות, עם העדפה ל־hashtags של תחומי העניין.</td></tr>
+<tr><td>Follow</td><td>3</td><td>מתוך <code>suggested_users</code>.</td></tr>
+</tbody>
+</table></div>
+<p>המגבלות ב־<code>HOURLY_CAPS</code> (<code>backend/simulation/engine.py:20</code>).</p>
+
+<h3>הסוכנים</h3>
+<p>מוגדרים ב־<code>backend/simulation/personas.py</code>. המספרים הם משקלי הפעולות.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>שם</th><th>שם משתמש</th><th>ארכיטיפ</th><th>Post</th><th>Comment</th><th>Reply</th><th>Like</th><th>Follow</th></tr></thead>
+<tbody>
+<tr><td>Tessa Byte</td><td><code>@future_forward</code></td><td>The Tech Optimist</td><td>3</td><td>4</td><td>3</td><td>5</td><td>1</td></tr>
+<tr><td>Gus Grimsby</td><td><code>@well_actually</code></td><td>The Grumpy Skeptic</td><td>2</td><td>6</td><td>5</td><td>1</td><td>1</td></tr>
+<tr><td>Faye Checkworth</td><td><code>@source_please</code></td><td>The Helpful Fact-Checker</td><td>2</td><td>5</td><td>4</td><td>3</td><td>1</td></tr>
+<tr><td>Nate Numbers</td><td><code>@by_the_numbers</code></td><td>The Stats Nerd</td><td>3</td><td>4</td><td>3</td><td>3</td><td>1</td></tr>
+<tr><td>Holly Hype</td><td><code>@hype_train</code></td><td>The Hype Fan</td><td>3</td><td>4</td><td>3</td><td>8</td><td>2</td></tr>
+<tr><td>Coach Rio</td><td><code>@coach_reps</code></td><td>The Fitness Coach</td><td>4</td><td>4</td><td>3</td><td>4</td><td>1</td></tr>
+<tr><td>Pops Purist</td><td><code>@back_in_my_day</code></td><td>The Old-School Purist</td><td>3</td><td>4</td><td>4</td><td>2</td><td>1</td></tr>
+<tr><td>Max Drive</td><td><code>@rise_and_grind</code></td><td>The Motivational Speaker</td><td>4</td><td>4</td><td>3</td><td>4</td><td>1</td></tr>
+<tr><td>Tara Tactics</td><td><code>@xg_whisperer</code></td><td>The Tactical Analyst</td><td>3</td><td>5</td><td>4</td><td>2</td><td>1</td></tr>
+<tr><td>Neo Rookie</td><td><code>@just_joined</code></td><td>The Friendly Newcomer</td><td>3</td><td>4</td><td>3</td><td>4</td><td>4</td></tr>
+</tbody>
+</table></div>
+<p>בפרופיל נשמרים <code>key</code>, ארכיטיפ, תיאור, תחומי עניין ומשקלים (<code>profile_personality</code>, <code>backend/simulation/personas.py:348</code>). מאגרי המשפטים נשארים בקוד, והקישור ביניהם הוא דרך <code>key</code>.</p>
+
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>ב־Docker פקודת ה־backend מריצה <code>seed-agents</code> בכל עלייה. <code>seed_agents</code> דורס שם, שם משתמש, ביוגרפיה ואישיות של סוכן קיים, ולכן שינוי ידני במסד לא נשמר. משנים ב־<code>personas.py</code>.</p></aside>
+<aside class="callout tip"><span class="callout-title">טיפ לבחינה</span>
+<p>בדיקה מהירה בלי לחכות 5 דקות: <code>python -m simulation.tick</code> מתוך <code>backend/</code>, או ב־Docker <code>docker compose exec worker python -m simulation.tick</code>. הפקודה מדפיסה מה כל סוכן עשה.</p></aside>
+</section>
+
+<section class="topic" id="t9">
+<h2>תשתית ו־Docker</h2>
+<p class="lede">חמישה שירותים ב־<code>docker-compose.yml</code>, שני volumes, ושני פורטים שפתוחים למארח.</p>
+
+<figure class="diagram">
+<div class="fig-scroll" tabindex="0">
+<svg viewBox="0 0 940 500" role="img" aria-label="טופולוגיית Docker: המארח חושף את WEB_PORT ל־web ואת 8025 ל־mailpit. web מעביר ל־backend. backend ו־worker מתחברים ל־db. backend שולח מייל ל־mailpit. volumes: db_data ו־uploads." style="--min:760px;--min-phone:700px">
+  <rect class="tier-client" x="10" y="10" width="920" height="70" rx="10"/>
+  <text class="b muted" x="916" y="32" text-anchor="end">מארח</text>
+  <rect class="box-p" x="130" y="26" width="220" height="42" rx="8"/>
+  <text class="mono mid" x="240" y="52">${WEB_PORT:-80}:80</text>
+  <rect class="box-p" x="600" y="26" width="240" height="42" rx="8"/>
+  <text class="mono mid" x="720" y="52">127.0.0.1:8025:8025</text>
+
+  <rect class="tier-app" x="10" y="92" width="920" height="298" rx="10"/>
+  <text class="b muted" x="916" y="114" text-anchor="end">רשת Docker</text>
+
+  <rect class="box-a" x="130" y="124" width="220" height="62" rx="8"/>
+  <text class="b mid" x="240" y="150">web</text>
+  <text class="mid sm muted" x="240" y="170">nginx:1.27-alpine</text>
+  <rect class="box-o" x="130" y="228" width="220" height="62" rx="8"/>
+  <text class="b mid" x="240" y="254">backend</text>
+  <text class="mid sm muted" x="240" y="274">gunicorn :5000</text>
+  <rect class="box-o" x="420" y="228" width="170" height="62" rx="8"/>
+  <text class="b mid" x="505" y="254">worker</text>
+  <text class="mid sm muted" x="505" y="274">same image</text>
+  <rect class="box-w" x="280" y="322" width="220" height="56" rx="8"/>
+  <text class="b mid" x="390" y="346">db</text>
+  <text class="mid sm muted" x="390" y="366">mysql:8.4 :3306</text>
+  <rect class="box-g" x="640" y="124" width="160" height="62" rx="8"/>
+  <text class="b mid" x="720" y="150">mailpit</text>
+  <text class="mid sm muted" x="720" y="170">SMTP :1025</text>
+
+  <path class="ln-p" d="M240 68 V124" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M720 68 V124" marker-end="url(#ar-p)"/>
+  <path class="ln-p" d="M240 186 V228" marker-end="url(#ar-p)"/>
+  <text class="mono sm lbl" x="248" y="212">proxy /api/, /uploads/</text>
+  <path class="ln" d="M280 290 L340 322" marker-end="url(#ar)"/>
+  <text class="sm lbl" x="238" y="312">SQL</text>
+  <path class="ln" d="M505 290 L440 322" marker-end="url(#ar)"/>
+  <text class="sm lbl" x="482" y="312">SQL</text>
+  <path class="ln-g" d="M350 240 L500 210 L640 165" marker-end="url(#ar-g)"/>
+  <text class="sm lbl" x="470" y="206">reset mail, if configured</text>
+  <path class="ln-m dash" d="M420 260 H350" marker-end="url(#ar-m)"/>
+  <text class="sm lbl muted" x="385" y="252" text-anchor="middle">waits for</text>
+  <path class="ln-m dash" d="M130 155 H96 V246 H130" marker-end="url(#ar-m)"/>
+  <text class="sm lbl muted" x="70" y="205" text-anchor="middle">waits for</text>
+  <path class="ln-m dash" d="M130 272 H60 V350 H280" marker-end="url(#ar-m)"/>
+  <text class="sm lbl muted" x="120" y="346" text-anchor="middle">waits for</text>
+
+  <rect class="tier-data" x="10" y="402" width="920" height="88" rx="10"/>
+  <text class="b muted" x="916" y="424" text-anchor="end">Volumes</text>
+  <rect class="box-w" x="130" y="420" width="220" height="50" rx="8"/>
+  <text class="mono mid" x="240" y="450">uploads: /app/uploads</text>
+  <rect class="box-w" x="420" y="420" width="240" height="50" rx="8"/>
+  <text class="mono mid" x="540" y="450">db_data: /var/lib/mysql</text>
+  <path class="ln-w" d="M185 290 V420" marker-end="url(#ar-w)"/>
+  <path class="ln-w" d="M450 378 V420" marker-end="url(#ar-w)"/>
+</svg>
+</div>
+<figcaption>רק web ו־mailpit פתוחים למארח, ו־mailpit רק ל־localhost. MySQL וה־API נגישים רק מתוך רשת Docker. כל חץ מקווקו יוצא משירות אל מה שהוא מחכה לו ב־depends_on, עד שזה מסומן בריא.</figcaption>
+</figure>
+
+<h3>איך ה־stack עולה</h3>
+<ol>
+<li><code>db</code> עולה, ומסומן בריא לפי <code>mysqladmin ping</code>.</li>
+<li><code>backend</code> מחכה ל־<code>service_healthy</code> של <code>db</code>, ואז מריץ <code>flask init-db</code>, <code>flask seed-agents</code> ו־gunicorn (<code>backend/Dockerfile:17</code>). הוא נחשב בריא כש־<code>/api/health</code> עונה.</li>
+<li><code>worker</code> ו־<code>web</code> מחכים ל־<code>backend</code> בריא. כך הסוכנים לא מתחילים לפני שהטבלאות קיימות.</li>
+<li><code>mailpit</code> עולה בלי תלות באף אחד.</li>
+</ol>
+
+<h3>שני ה־images</h3>
+<ul>
+<li><strong>backend</strong>, <code>backend/Dockerfile</code>: <code>python:3.14-slim</code>. ה־<code>worker</code> משתמש באותו image עם פקודה אחרת: <code>python -m simulation.worker</code>.</li>
+<li><strong>web</strong>, <code>docker/web.Dockerfile</code>: multi-stage. <code>node:22-alpine</code> בונה את React, ו־<code>nginx:1.27-alpine</code> מגיש את <code>dist</code>.</li>
+</ul>
+
+<h3>nginx</h3>
+<p><code>docker/nginx.conf</code> מטפל בארבעה דברים:</p>
+<ul>
+<li><code>/api/</code> ו־<code>/uploads/</code> עוברים ל־backend.</li>
+<li><code>/assets/</code> נשמר ב־cache לשנה, כי Vite שם hash בשם כל קובץ.</li>
+<li><code>/</code> משתמש ב־<code>try_files $uri /index.html</code>, כדי שנתיב כמו <code>/user-profile/3</code> יטען את React.</li>
+<li><code>client_max_body_size 6m</code>, שמשאיר מקום לשדות הטופס מעבר ל־5 MB של הקובץ.</li>
+</ul>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>ב־<code>nginx.conf</code> יש <code>resolver 127.0.0.11</code> ו־<code>set $backend</code>, כדי לפתור את שם ה־backend בכל בקשה. בלי זה, יצירה מחדש של הקונטיינר משנה לו IP ו־nginx ממשיך לפנות לכתובת הישנה ומחזיר 502. התיקון מופיע בהיסטוריה ב־<code>fix(nginx)</code>.</p></aside>
+
+<h3>הרצה ובדיקה מקומית</h3>
+<p>קודם מעתיקים את <code>.env.example</code> ל־<code>.env</code>, וקובעים בו <code>MYSQL_ROOT_PASSWORD</code>, <code>MYSQL_APP_PASSWORD</code>, <code>FLASK_SECRET_KEY</code> ו־<code>APP_BASE_URL</code>. אחר כך:</p>
+<pre>docker compose up -d --build
+docker compose ps                     # every service running or healthy
+curl http://localhost/api/health      # {"status":"ok"}
+docker compose logs -f worker         # watch the agents
+docker compose exec backend flask --app app make-admin you@example.com</pre>
+<p>בלי Docker: <code>npm run dev:api</code> ו־<code>npm run dev</code> בשני טרמינלים, ואז פותחים <code>http://localhost:5173</code>.</p>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>Vite מאזין רק ל־<code>localhost</code>. בבדיקה על Windows <code>localhost</code> נפתר ל־<code>::1</code>, ו־<code>127.0.0.1:5173</code> סירב לחיבור, למרות ש־<code>backend/app.py:109</code> מדפיס את הכתובת הזאת.</p></aside>
+
+<h3>פריסה ל־EC2</h3>
+<p><code>deploy/ec2-setup.sh</code> מתקין Docker, תוספי compose ו־buildx, ו־swap של 1536 MB, כי ל־<code>t3.micro</code> יש כ־1 GB וה־build של ה־frontend אוזל בלי swap. לעדכון: <code>bash deploy/deploy.sh</code>, שעושה <code>git pull --ff-only</code>, <code>docker compose up -d --build</code> ו־<code>docker image prune -f</code>.</p>
+
+<aside class="callout unverified"><span class="callout-title">לא אומת</span>
+<p>Docker לא היה מותקן במחשב שבו נבדק המדריך, ולכן פקודות Docker בעמוד הזה נבדקו רק מול קובצי התצורה ולא הורצו. גם הפריסה ל־EC2 לא הורצה.</p></aside>
+</section>
+
+<section class="topic" id="t10">
+<h2>זרימות מקצה לקצה</h2>
+<p class="lede">חמש הזרימות שכדאי לדעת לספר בעל פה, עם הקובץ והפונקציה בכל שלב. לוחצים "הבא" ומתקדמים הודעה אחרי הודעה.</p>
+<aside class="callout tip"><span class="callout-title">טיפ לבחינה</span>
+<p>תרגול טוב: מכסים את הטקסט, מספרים את הזרימה בקול לפי החצים, ורק אז בודקים. בסוף כל זרימה אומרים מי הגורם שקובע: כמעט תמיד השרת, ולא הלקוח.</p></aside>
+<div data-seq="login"></div>
+<div data-seq="post"></div>
+<div data-seq="comment"></div>
+<div data-seq="reset"></div>
+<div data-seq="tick"></div>
+</section>
+
+<section class="topic" id="t11">
+<h2>תצורה ומשתני סביבה</h2>
+<p class="lede">הקוד טוען את <code>.env</code> משורש הריפו, ו־Compose קורא את אותו קובץ. ללקוח אין הגדרות בכלל: הוא תמיד פונה ל־<code>/api</code>.</p>
+
+<h3>ההבדלים בין מקומי ל־Docker</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>נושא</th><th>מקומי (<code>npm run dev:api</code>)</th><th>Docker</th></tr></thead>
+<tbody>
+<tr><td>מסד</td><td><code>localhost</code>, <code>root</code>, <code>hw2</code></td><td><code>db</code>, <code>sportzy</code>, <code>${DB_NAME:-sportzy}</code></td></tr>
+<tr><td>שרת</td><td>Flask dev על <code>127.0.0.1:5000</code></td><td>gunicorn על <code>0.0.0.0:5000</code>, לא פתוח למארח</td></tr>
+<tr><td>Debug</td><td>דולק כברירת מחדל</td><td>כבוי</td></tr>
+<tr><td>טבלאות</td><td>נוצרות ב־<code>python app.py</code></td><td>נוצרות ב־<code>flask init-db</code> בעלייה</td></tr>
+<tr><td>סוכנים</td><td>מריצים <code>seed-agents</code> וה־worker ידנית</td><td>אוטומטי</td></tr>
+<tr><td>קישור איפוס</td><td><code>http://localhost:5173</code></td><td>אותה ברירת מחדל, ולכן <strong>חובה</strong> לקבוע <code>APP_BASE_URL</code></td></tr>
+</tbody>
+</table></div>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>ברירת המחדל של Compose היא מסד בשם <code>sportzy</code>, אבל <code>.env.example</code> קובע <code>DB_NAME=hw2</code>, ו־Compose קורא את <code>.env</code>. אז עם עותק לא משונה, גם ב־Docker המסד נקרא <code>hw2</code>.</p></aside>
+
+<h3>כל המשתנים</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>משתנה</th><th>ברירת מחדל בקוד</th><th><code>.env.example</code></th><th>ב־Docker</th></tr></thead>
+<tbody>
+<tr><td><code>FLASK_SECRET_KEY</code></td><td><code>dev-secret-key</code></td><td><code>change-me</code></td><td>מ־<code>.env</code>. אף קוד לא משתמש בו היום.</td></tr>
+<tr><td><code>FLASK_DEBUG</code></td><td><code>true</code></td><td><code>true</code></td><td><strong>נכפה ל־<code>false</code></strong></td></tr>
+<tr><td><code>FLASK_HOST</code></td><td><code>127.0.0.1</code></td><td><code>127.0.0.1</code></td><td>לא בשימוש</td></tr>
+<tr><td><code>FLASK_PORT</code></td><td><code>5000</code></td><td><code>5000</code></td><td>לא בשימוש</td></tr>
+<tr><td><code>CORS_ORIGINS</code></td><td><code>http://localhost:5173</code></td><td>גם <code>127.0.0.1:5173</code></td><td>מ־<code>.env</code></td></tr>
+<tr><td><code>COOKIE_SECURE</code></td><td><code>false</code></td><td><code>false</code></td><td>מ־<code>.env</code></td></tr>
+<tr><td><code>APP_BASE_URL</code></td><td><code>http://localhost:5173</code></td><td>אותו דבר</td><td>מ־<code>.env</code>, חובה לשנות</td></tr>
+<tr><td><code>DB_HOST</code></td><td><code>localhost</code></td><td><code>localhost</code></td><td><strong>נכפה ל־<code>db</code></strong></td></tr>
+<tr><td><code>DB_USER</code></td><td><code>root</code></td><td><code>root</code></td><td><strong>נכפה ל־<code>sportzy</code></strong></td></tr>
+<tr><td><code>DB_PASSWORD</code></td><td>ערך קבוע בקוד (<code>backend/db.py:19</code>)</td><td>אותו ערך</td><td><strong>נכפה ל־<code>MYSQL_APP_PASSWORD</code></strong></td></tr>
+<tr><td><code>DB_NAME</code></td><td><code>hw2</code></td><td><code>hw2</code></td><td><code>${DB_NAME:-sportzy}</code></td></tr>
+<tr><td><code>TEST_DB_NAME</code></td><td><code>&lt;DB_NAME&gt;_test</code></td><td>אין</td><td>לא בשימוש, אין בדיקות ב־image</td></tr>
+<tr><td><code>MYSQL_ROOT_PASSWORD</code></td><td>אין</td><td>ערך לדוגמה שחובה להחליף</td><td>חובה, אחרת Compose לא עולה</td></tr>
+<tr><td><code>MYSQL_APP_PASSWORD</code></td><td>אין</td><td>ערך לדוגמה שחובה להחליף</td><td>חובה, אחרת Compose לא עולה</td></tr>
+<tr><td><code>WEB_PORT</code></td><td><code>80</code></td><td><code>80</code></td><td>פורט המארח</td></tr>
+<tr><td><code>GUNICORN_WORKERS</code></td><td><code>2</code></td><td>אין</td><td>צריך להוסיף ל־<code>.env</code></td></tr>
+<tr><td><code>SMTP_HOST</code></td><td>ריק</td><td>ריק</td><td>ריק = המייל נכתב ללוג</td></tr>
+<tr><td><code>SMTP_PORT</code></td><td><code>587</code></td><td><code>587</code></td><td>Mailpit: <code>1025</code></td></tr>
+<tr><td><code>SMTP_USER</code>, <code>SMTP_PASSWORD</code></td><td>ריק</td><td>ריק</td><td>בלי משתמש אין התחברות</td></tr>
+<tr><td><code>SMTP_FROM</code></td><td><code>Sportzy &lt;no-reply@sportzy.local&gt;</code></td><td>אותו דבר</td><td>מ־<code>.env</code></td></tr>
+<tr><td><code>SMTP_USE_TLS</code></td><td><code>true</code></td><td><code>true</code></td><td>Mailpit: <code>false</code></td></tr>
+<tr><td><code>SIM_ENABLED</code></td><td><code>true</code></td><td><code>true</code></td><td><code>false</code> עוצר את הסוכנים</td></tr>
+<tr><td><code>SIM_INTERVAL_SECONDS</code></td><td><code>300</code></td><td><code>300</code></td><td>מ־<code>.env</code></td></tr>
+<tr><td><code>SIM_MAX_ACTIONS_PER_TICK</code></td><td><code>3</code></td><td><code>3</code></td><td>מ־<code>.env</code></td></tr>
+<tr><td><code>GEMINI_API_KEY</code></td><td>ריק</td><td>ריק</td><td>ריק = רק תבניות</td></tr>
+<tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-3.5-flash-lite</code></td><td>אותו דבר</td><td>ריק = ברירת המחדל</td></tr>
+<tr><td><code>AI_MAX_CALLS</code></td><td><code>50</code></td><td><code>50</code></td><td><code>0</code> מכבה את Gemini, ערך לא מספרי נותן 50</td></tr>
+<tr><td><code>SWAP_MB</code></td><td><code>1536</code></td><td>אין</td><td>רק ל־<code>deploy/ec2-setup.sh</code> על המארח</td></tr>
+</tbody>
+</table></div>
+
+<h3>איך משתנה מגיע לקונטיינר</h3>
+<p>ב־<code>docker-compose.yml</code> ל־<code>backend</code> ול־<code>worker</code> יש <code>env_file: .env</code>, ומעליו בלוק <code>environment</code> משותף. בלוק <code>environment</code> מנצח.</p>
+<ul>
+<li><strong>ערכים מ־<code>.env</code> שלעולם לא מגיעים לקונטיינר:</strong> <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>, <code>FLASK_DEBUG</code>.</li>
+<li><strong>מגיעים אבל בלי השפעה:</strong> <code>FLASK_HOST</code>, <code>FLASK_PORT</code>, <code>WEB_PORT</code>, <code>TEST_DB_NAME</code>.</li>
+<li><strong>מגיעים בלי צורך:</strong> <code>MYSQL_ROOT_PASSWORD</code> מגיע גם ל־<code>backend</code> ול־<code>worker</code>, כי <code>env_file</code> מעביר את הכול.</li>
+<li><strong>משתנה שמוגדר רק ב־shell לא מגיע:</strong> <code>GUNICORN_WORKERS=4 docker compose up -d</code> לא משפיע, כי <code>env_file</code> קורא מהקובץ. יוצאים מהכלל המשתנים שמוצבים בקובץ עצמו: <code>DB_NAME</code>, <code>MYSQL_ROOT_PASSWORD</code>, <code>MYSQL_APP_PASSWORD</code>, <code>WEB_PORT</code>.</li>
+<li><code>web</code> ו־<code>mailpit</code> לא מקבלים שום דבר מ־<code>.env</code>.</li>
+</ul>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>MySQL קורא את הסיסמאות ואת שם המסד רק כשה־volume נוצר בפעם הראשונה. שינוי של <code>MYSQL_APP_PASSWORD</code> או <code>DB_NAME</code> אחרי העלייה הראשונה לא משנה את המסד, וה־backend נכשל בגישה. <code>docker compose down -v</code> מתחיל מחדש, אבל <strong>מוחק את כל הנתונים</strong>.</p></aside>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p>שינוי ברירת מחדל בקוד לא עוזר כשהמשתנה כבר מוגדר ב־<code>.env</code>. למשל <code>SIM_INTERVAL_SECONDS=300</code> ב־<code>.env.example</code> ינצח כל ברירת מחדל ב־<code>worker.py</code>. וגם: <code>FLASK_PORT</code> לא משנה את ה־proxy של Vite, שקשיח על <code>127.0.0.1:5000</code> (<code>vite.config.js:4</code>).</p></aside>
+</section>
+
+<section class="topic" id="t12">
+<h2>בדיקות</h2>
+<p class="lede">שלוש שכבות. אין CI ואין git hooks, אז מריצים הכול ידנית.</p>
+
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>חבילה</th><th>בדיקות</th><th>הרצה</th><th>דורש</th></tr></thead>
+<tbody>
+<tr><td>Backend, pytest</td><td>232</td><td><code>npm run test:api</code></td><td>MySQL פועל</td></tr>
+<tr><td>Frontend, Vitest</td><td>162</td><td><code>npm run test:coverage</code></td><td>כלום</td></tr>
+<tr><td>E2E, Cypress</td><td>29</td><td><code>npm run cypress</code></td><td><code>npm run dev</code>, ולאחד הקבצים גם API</td></tr>
+</tbody>
+</table></div>
+<p>לספור מחדש: <code>venv\Scripts\python -m pytest --collect-only -q</code> מתוך <code>backend/</code>, ו־<code>npx vitest list</code>. ספירת Cypress היא מקריאת הקבצים: 4 גדלי מסך כפול 7 בדיקות, ועוד בדיקה אחת.</p>
+
+<h3>Backend</h3>
+<p>הבדיקות רצות מול MySQL אמיתי, על מסד נפרד <code>&lt;DB_NAME&gt;_test</code> או <code>TEST_DB_NAME</code>.</p>
+<ul>
+<li><code>conftest.py</code> קובע את שם המסד <strong>לפני</strong> ש־<code>db.py</code> נטען, כי <code>DB_SETTINGS</code> נבנה בזמן ה־import (<code>backend/tests/conftest.py:17</code>).</li>
+<li>אם השם לא מסתיים ב־<code>_test</code>, הבדיקות מסרבות לרוץ (<code>backend/tests/conftest.py:25</code>).</li>
+<li>ה־fixture <code>db</code> מרוקן את כל הטבלאות ב־<code>TRUNCATE</code> לפני כל בדיקה שמשתמשת בו.</li>
+<li><code>GEMINI_API_KEY</code> מתאפס, ולכן בדיקות לא קוראות ל־Gemini גם אם יש מפתח ב־<code>.env</code>.</li>
+<li>Fixtures שימושיים: <code>client</code>, <code>make_user</code>, <code>login_as</code>, <code>client_for</code>, <code>run_sql</code>, <code>tmp_uploads</code>.</li>
+</ul>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>קובץ</th><th>בדיקות</th><th>קובץ</th><th>בדיקות</th></tr></thead>
+<tbody>
+<tr><td><code>test_posts.py</code></td><td>26</td><td><code>test_integration_auth.py</code></td><td>18</td></tr>
+<tr><td><code>test_assist.py</code></td><td>24</td><td><code>test_moderation.py</code></td><td>15</td></tr>
+<tr><td><code>test_admin.py</code></td><td>23</td><td><code>test_password_reset.py</code></td><td>15</td></tr>
+<tr><td><code>test_gemini.py</code></td><td>22</td><td><code>test_social.py</code></td><td>14</td></tr>
+<tr><td><code>test_users.py</code></td><td>20</td><td><code>test_recommendations.py</code></td><td>11</td></tr>
+<tr><td><code>test_unit_auth.py</code></td><td>19</td><td><code>test_cli.py</code></td><td>3</td></tr>
+<tr><td><code>test_simulation.py</code></td><td>19</td><td><code>test_db_init.py</code></td><td>3</td></tr>
+</tbody>
+</table></div>
+
+<h3>Frontend</h3>
+<p>Vitest ו־Testing Library ב־jsdom, עם הגדרות ב־<code>src/test/setupTests.ts</code>. כיוון של־jsdom אין <code>IntersectionObserver</code>, קובץ ההגדרות מספק גרסה מדומה, ובדיקות מפעילות אותה עם <code>trigger()</code> כדי לדמות גלילה.</p>
+
+<h3>כיסוי קוד</h3>
+<ul>
+<li><strong>Backend:</strong> <code>fail_under = 85</code> ב־<code>backend/.coveragerc</code>.</li>
+<li><strong>Frontend:</strong> ספים של 85% ב־<code>vite.config.js</code> ל־statements, lines ו־functions. Branches מדווחים אבל לא נאכפים, כפי שכתוב בהערה שם.</li>
+</ul>
+<p>נמדד לאחרונה ב־2026-10-31, frontend בלבד: statements 93.76%, branches 90.02%, functions 88.03%, lines 95.46%.</p>
+
+<h3>E2E</h3>
+<ul>
+<li><code>cypress/e2e/auth.cy.js</code>: הרשמה, התחברות וצפייה בפרופיל, עם API מדומה ב־<code>cy.intercept</code>.</li>
+<li><code>cypress/e2e/responsive.cy.js</code>: בדיקה שאין גלילה אופקית ב־4 גדלי מסך. רץ מול API אמיתי.</li>
+</ul>
+<aside class="callout gotcha"><span class="callout-title">מלכודת</span>
+<p><code>responsive.cy.js</code> דורש חשבון מנהל מוגדר מראש ופוסטים במסד, ושום דבר לא יוצר אותם, אז הוא ייכשל על מסד ריק. פרטי החשבון כתובים בראש הקובץ (<code>cypress/e2e/responsive.cy.js:4</code>). הוא גם שומר צילומי מסך ל־<code>cypress/screenshots/</code>, ש־git לא מתעלם ממנה.</p></aside>
+
+<h3>מה לא נבדק או חסר</h3>
+<ul>
+<li>אין בדיקת טיפוסים: <code>typescript</code> לא מותקן, ו־ESLint מכסה רק <code>.js</code> ו־<code>.jsx</code> (<code>eslint.config.js:10</code>).</li>
+<li>הסקריפטים <code>dev:api</code> ו־<code>test:api</code> עובדים רק ב־Windows, בגלל <code>venv\Scripts\python</code> קשיח (<code>package.json:9</code>, <code>package.json:16</code>). ב־macOS או Linux מריצים ישירות <code>venv/bin/python -m pytest --cov</code> מתוך <code>backend/</code>.</li>
+</ul>
+
+<h3>לפני commit</h3>
+<pre>npm run lint
+npm run test:coverage
+npm run test:api
+npm run build</pre>
+
+<aside class="callout unverified"><span class="callout-title">לא אומת</span>
+<p>בזמן בניית המדריך הורצו בהצלחה 162 בדיקות ה־frontend, ה־lint וה־build. בדיקות ה־backend נאספו (232) אבל לא הורצו, כי הן מרוקנות מסד בדיקות, ובדיקות Cypress לא הורצו. לכן אין כאן נתון כיסוי ל־backend. כדאי להריץ <code>npm run test:api</code> לפני הבחינה.</p></aside>
+</section>
+
+<section class="topic" id="t13">
+<h2>ספר מתכונים לשינויים קטנים</h2>
+<p class="lede">15 שינויים שבוחן עשוי לבקש. לכל אחד: קבצים, שינוי מדויק, איך מוודאים, ומה עלול להישבר. השורות שמסומנות במינוס נבדקו מול הקוד.</p>
+<div class="toolbar"><button type="button" class="btn primary" data-action="drill">תרגיל אקראי</button></div>
+<aside class="callout tip"><span class="callout-title">סדר עבודה בבחינה</span>
+<p>קודם מחפשים את הערך בכל הריפו: <code>git grep -n "280"</code>. אחר כך משנים, מריצים את הבדיקות הרלוונטיות, ומוודאים ביד. <code>python app.py</code> במצב debug מתאתחל לבד אחרי שינוי קוד, אבל <code>.env</code> נקרא רק בעלייה, אז שינוי בו דורש הפעלה מחדש ידנית.</p></aside>
+
+<aside class="callout unverified"><span class="callout-title">מה נבדק ומה לא</span>
+<p>כל המתכונים הוחלו יחד על עותק זמני של הקוד. ה־build וה־lint עברו, הבדיקות המהירות של השרת התנהגו כצפוי, ו־9 בדיקות frontend נכשלו, בדיוק אלה שמפורטות כאן. לעומת זאת, כשלים שמפורטים בבדיקות backend שדורשות מסד הם ניתוח של הקוד, ולא הורצו. גם פעולות שדורשות מסד, כמו שמירת שדה חדש, לא נבדקו מקצה לקצה.</p></aside>
+
+<details class="recipe"><summary>1. להגדיל את אורך הפוסט מ־280 ל־500 <span class="chip easy">קל</span></summary><div class="inner">
+<p><strong>קבצים:</strong> <code>backend/services/posts.py</code>, <code>src/components/PostEditor/PostEditor.tsx</code>.</p>
+<pre class="diff" data-file="backend/services/posts.py:12">-MAX_BODY_CHARS = 280
++MAX_BODY_CHARS = 500</pre>
+<pre class="diff" data-file="src/components/PostEditor/PostEditor.tsx:20">-const MAX_CHARS = 280;
++const MAX_CHARS = 500;</pre>
+<p><strong>בדיקה:</strong> בדף New Post המונה מראה <code>0 / 500</code>, ופוסט של 400 תווים מתפרסם. שלילי: <code>npm run test:api</code> צריך להיכשל עד שמעדכנים את הבדיקות.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><code>backend/tests/test_posts.py:88</code> בודק 281 תווים ומחכה להודעה עם 280.</li>
+<li><code>backend/tests/test_gemini.py:215</code> ו־<code>backend/tests/test_gemini.py:278</code> בודקים <code>&lt;= 280</code>, והכותב משתמש כעת בגבול החדש.</li>
+<li><code>src/test/PostEditor.test.jsx:40</code> מחכה ל־<code>11 / 280</code>, ובדיקת החריגה באותו קובץ מחכה ל־<code>-10</code>.</li>
+<li>אל תיגעו ב־<code>PLAIN_TEXT_PREVIEW_LENGTH</code> ב־<code>SimplePost.jsx</code>: גם הוא 280, אבל הוא תצוגה מקדימה של פוסטים ישנים ואין לו קשר.</li>
+<li>אין שינוי במסד, <code>body</code> הוא <code>LONGTEXT</code>. ההודעות לסוכנים משתמשות בקבוע, ולכן מתעדכנות לבד.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>2. להעלות את אורך הסיסמה המינימלי ל־10 <span class="chip easy">קל</span></summary><div class="inner">
+<p><strong>קבצים:</strong> <code>backend/validation.py</code>, <code>src/pages/Signup.jsx</code>, <code>src/pages/ResetPassword.jsx</code>.</p>
+<pre class="diff" data-file="backend/validation.py:7">-MIN_PASSWORD_LENGTH = 8
++MIN_PASSWORD_LENGTH = 10</pre>
+<pre class="diff" data-file="src/pages/Signup.jsx:6">-const MIN_PASSWORD_LENGTH = 8;
++const MIN_PASSWORD_LENGTH = 10;</pre>
+<pre class="diff" data-file="src/pages/ResetPassword.jsx:6">-const MIN_PASSWORD_LENGTH = 8;
++const MIN_PASSWORD_LENGTH = 10;</pre>
+<p><strong>בדיקה:</strong></p>
+<pre>curl -i -X POST http://localhost:5000/api/signup -H "Content-Type: application/json" -d "{\"name\":\"A\",\"email\":\"a@b.co\",\"password\":\"123456789\"}"</pre>
+<p>צריך לחזור 400 עם <code>at least 10</code>.</p>
+<p><strong>מה נשבר:</strong> <code>secret123</code> הוא 9 תווים, ומשמש בהרבה בדיקות ב־<code>backend/tests/test_integration_auth.py</code>, כמו בשורה 22. בנוסף: <code>backend/tests/test_unit_auth.py:72</code>, <code>backend/tests/test_unit_auth.py:163</code>, <code>backend/tests/test_password_reset.py:131</code> ו־<code>src/test/PasswordReset.test.jsx:86</code>. משתמשים קיימים לא נפגעים, כי בהתחברות אין בדיקת אורך.</p></div></details>
+
+<details class="recipe"><summary>3. לשנות טקסט בממשק <span class="chip easy">קל</span></summary><div class="inner">
+<p><strong>דוגמה:</strong> הכותרת "Trending today".</p>
+<pre class="diff" data-file="src/components/TrendingTopics.jsx:29">-          Trending today
++          Hot right now</pre>
+<p><strong>בדיקה:</strong> הכותרת החדשה מופיעה בדף Discover מיד, בזכות hot reload.</p>
+<p><strong>מה נשבר:</strong> <code>src/test/Discover.test.jsx:189</code> מחפש את הטקסט הישן, אז גם אותו מעדכנים. תמיד מריצים <code>git grep -n "הטקסט"</code> כי בדיקות וגם Cypress נצמדים לטקסט: <code>cypress/e2e/auth.cy.js:74</code> מחכה ל־"Welcome Back".</p></div></details>
+
+<details class="recipe"><summary>4. להרחיב את חלון הטרנדים מ־24 ל־48 שעות <span class="chip easy">קל</span></summary><div class="inner">
+<pre class="diff" data-file="backend/services/recommendations.py:8">-TRENDING_WINDOW_HOURS = 24
++TRENDING_WINDOW_HOURS = 48</pre>
+<pre class="diff" data-file="src/components/TrendingTopics.jsx:35">-            No hashtags in the last 24 hours yet.
++            No hashtags in the last 48 hours yet.</pre>
+<p><strong>בדיקה:</strong> <code>curl http://localhost:5000/api/trending</code> מחזיר גם תגית מפוסט בן 30 שעות.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><code>backend/tests/test_recommendations.py:121</code> מיישן פוסט ב־30 שעות ומצפה שלא ייספר. זה בדיוק מה שהשתנה, אז צריך למשל 60.</li>
+<li><code>src/test/Discover.test.jsx:130</code> מחפש את הטקסט הישן.</li>
+<li>הכותרת "Trending today" כבר לא מדויקת.</li>
+<li>הסוכנים משתמשים באותה פונקציה בלי לציין חלון, ולכן גם הם משתנים.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>5. לשנות כמה פוסטים נטענים בכל עמוד <span class="chip med">בינוני</span></summary><div class="inner">
+<pre class="diff" data-file="src/components/Feed.jsx:7">-const POSTS_PER_PAGE = 10;
++const POSTS_PER_PAGE = 20;</pre>
+<p><strong>בדיקה:</strong> בלשונית Network של הדפדפן הבקשה היא <code>/api/posts?limit=20</code>.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><strong>המלכודת החשובה:</strong> <code>setHasMore(nextPosts.length === POSTS_PER_PAGE)</code> ב־<code>src/components/Feed.jsx:43</code>. השרת מגביל ל־<code>MAX_PAGE_SIZE = 50</code> (<code>backend/services/posts.py:15</code>). אם קובעים 60, תמיד יחזרו 50, התנאי לא יתקיים, והגלילה האינסופית תיעצר אחרי העמוד הראשון.</li>
+<li><code>src/test/Feed.test.jsx:21</code> מדמה עמוד של 10. עם ערך 20 הפיד חושב שזה העמוד האחרון, ושלוש בדיקות בקובץ נכשלות.</li>
+<li><code>limit = 10</code> ב־<code>src/api/api.js:93</code> ו־<code>DEFAULT_PAGE_SIZE</code> בשרת הם ברירות מחדל נפרדות. <code>Feed</code> תמיד שולח <code>limit</code> במפורש, ולכן לא צריך לגעת בהם.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>6. להוסיף endpoint: קריאת פוסט בודד <span class="chip med">בינוני</span></summary><div class="inner">
+<p>הפונקציה <code>fetch_post</code> כבר קיימת ומיובאת. נשאר רק לחשוף אותה.</p>
+<pre class="diff" data-file="backend/routes/posts.py">+@posts_bp.route('/posts/&lt;int:post_id&gt;', methods=['GET'])
++def single_post(post_id):
++    with db_cursor(dictionary=True) as (_conn, cursor):
++        post = fetch_post(cursor, post_id, _viewer_id())
++    if post is None:
++        return jsonify({"error": "Post not found"}), 404
++    return jsonify(post)
++
++
+ def _save_image(file):</pre>
+<pre class="diff" data-file="src/api/api.js">+export async function fetchPost(postId) {
++  return normalizePost(await request(`/posts/${encodeURIComponent(postId)}`));
++}
++
+ export async function createPost({ title, body, image }) {</pre>
+<p><strong>בדיקה:</strong></p>
+<pre>curl -i http://localhost:5000/api/posts/1
+curl -i http://localhost:5000/api/posts/999999   # expects 404 with {"error": "Post not found"}</pre>
+<p><strong>מה נשבר:</strong> כלום, אבל:</p>
+<ul>
+<li>אין התנגשות עם <code>/posts/following</code>, כי <code>int</code> תואם רק מספרים.</li>
+<li><code>fetch_post</code> לא מסנן משתמשים חסומים, בניגוד ל־<code>fetch_feed</code>. אפשר לציין את זה בבחינה.</li>
+<li>אין צורך לשנות את nginx: כל <code>/api/</code> כבר עובר.</li>
+<li>צריך להוסיף בדיקה ב־<code>backend/tests/test_posts.py</code>, גם כדי לשמור על הכיסוי.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>7. להוסיף שדה למשתמש מקצה לקצה: קבוצה אהודה <span class="chip hard">קשה</span></summary><div class="inner">
+<p><strong>שלב 1, מסד:</strong> המיגרציה עבור מסדים קיימים, והתיעוד בקובץ הסכמה.</p>
+<pre class="diff" data-file="backend/db.py:146">     _add_column_if_missing(cursor, "users", "personality", "JSON NULL")
++    _add_column_if_missing(cursor, "users", "favorite_team", "VARCHAR(64)")</pre>
+<pre class="diff" data-file="database/schema.sql:20">     personality     JSON NULL,
++    favorite_team   VARCHAR(64),</pre>
+<p><strong>שלב 2, קריאה:</strong> בלי זה תהיה שגיאת <code>KeyError</code>, כי <code>public_profile</code> קורא מהשורה.</p>
+<pre class="diff" data-file="backend/auth.py:16">-    u.profile_picture, u.role, u.is_banned, u.is_agent, u.personality
++    u.profile_picture, u.role, u.is_banned, u.is_agent, u.personality, u.favorite_team</pre>
+<pre class="diff" data-file="backend/services/users.py:47">     profile["bio"] = row["bio"] or ""
++    profile["favorite_team"] = row["favorite_team"] or ""</pre>
+<p><strong>שלב 3, כתיבה:</strong></p>
+<pre class="diff" data-file="backend/routes/users.py:256">         updates['bio'] = _clean_bio(payload.get('bio'))
++    if 'favorite_team' in payload:
++        updates['favorite_team'] = (payload.get('favorite_team') or '').strip()[:64]</pre>
+<p><strong>שלב 4, עריכה בלקוח:</strong></p>
+<pre class="diff" data-file="src/pages/Profile.jsx">     bio: user.bio || '',
++    favoriteTeam: user.favorite_team || '',</pre>
+<pre class="diff" data-file="src/pages/Profile.jsx">         bio: form.bio.trim(),
++        favorite_team: form.favoriteTeam.trim(),</pre>
+<pre class="diff" data-file="src/pages/Profile.jsx">         bio: updated.bio,
++        favorite_team: updated.favorite_team,</pre>
+<p><strong>שלב 5, תצוגה:</strong> <code>Profile</code> כבר מעביר את כל הטופס עם <code>{...form}</code>.</p>
+<pre class="diff" data-file="src/components/UserProfileCard.jsx">   bio,
++  favoriteTeam = '',</pre>
+<pre class="diff" data-file="src/components/UserProfileCard.jsx">+            {isEditing ? (
++              &lt;input className="profile-edit-input" value={favoriteTeam} onChange={(event) =&gt; onFieldChange('favoriteTeam', event.target.value)} placeholder="Favorite team" aria-label="Favorite team" /&gt;
++            ) : (
++              favoriteTeam &amp;&amp; &lt;p&gt;Favorite team: {favoriteTeam}&lt;/p&gt;
++            )}
+             {isAgent &amp;&amp; personality?.archetype &amp;&amp; (</pre>
+<pre class="diff" data-file="src/pages/UserProfilePage.jsx">         bio={profileUser.bio}
++        favoriteTeam={profileUser.favorite_team}</pre>
+<p><strong>בדיקה:</strong> מפעילים מחדש את ה־API כדי שהמיגרציה תרוץ. עורכים את הפרופיל, ואז <code>curl http://localhost:5000/api/users/1</code> מראה את השדה.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><code>src/test/ProfilePages.test.jsx:57</code> בודק את האובייקט המדויק שנשלח ב־<code>updateUserProfile</code>.</li>
+<li><code>backend/tests/test_db_init.py</code> בודק שדרוג ממסד ישן, כדאי להוסיף לו בדיקה לעמודה.</li>
+<li>שדה שנשאר ריק נשמר כמחרוזת ריקה, והקריאה מחזירה <code>""</code> גם על <code>NULL</code>.</li>
+</ul>
+<aside class="callout tip"><span class="callout-title">טיפ לבחינה</span>
+<p>הסדר לזכירה: מסד, קריאה, כתיבה, לקוח, תצוגה, בדיקות. ועדכון שכדאי לא לשכוח: <code>docs/database-schema.md</code>.</p></aside></div></details>
+
+<details class="recipe"><summary>8. להוסיף דף ונתיב חדש <span class="chip easy">קל</span></summary><div class="inner">
+<pre data-file="src/pages/Rules.jsx (new file)">import { Typography } from '@mui/material';
+
+function Rules() {
+  return (
+    &lt;Typography variant="h3" component="h1" sx={{ fontWeight: 700 }}&gt;
+      Community rules
+    &lt;/Typography&gt;
+  );
+}
+
+export default Rules;</pre>
+<pre class="diff" data-file="src/App.jsx"> const Profile = lazy(() =&gt; import('./pages/Profile'));
++const Rules = lazy(() =&gt; import('./pages/Rules'));</pre>
+<pre class="diff" data-file="src/App.jsx">+              &lt;Route path="/rules" element={&lt;Rules /&gt;} /&gt;
+               &lt;Route path="/login" element={&lt;Login onLogin={updateCurrentUser} /&gt;} /&gt;
+</pre>
+<p><strong>ניווט, אופציונלי:</strong></p>
+<pre class="diff" data-file="src/components/TopBar.jsx"> import PersonRoundedIcon from '@mui/icons-material/PersonRounded';
++import GavelRoundedIcon from '@mui/icons-material/GavelRounded';</pre>
+<pre class="diff" data-file="src/components/TopBar.jsx">   { path: '/profile', label: 'Profile', icon: PersonRoundedIcon },
++  { path: '/rules', label: 'Rules', icon: GavelRoundedIcon },</pre>
+<p><strong>בדיקה:</strong> <code>http://localhost:5173/rules</code>, גם בכניסה ישירה לכתובת.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li>ה־route חייב להיות לפני <code>path="*"</code> שמפנה ל־<code>/</code>.</li>
+<li>אין שינוי ב־nginx: <code>try_files $uri /index.html</code> כבר מטפל בכל נתיב.</li>
+<li><code>TopBar</code> מוסתר בטלפון. בסרגל התחתון, <code>BottomNav.jsx</code>, יש רשימה נפרדת.</li>
+<li>דף בלי בדיקות מוריד את הכיסוי, כי <code>src/**</code> נכלל בו.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>9. להוסיף משתנה סביבה: תוקף הסשן <span class="chip med">בינוני</span></summary><div class="inner">
+<pre class="diff" data-file="backend/auth.py:12">-SESSION_DAYS = 7
++SESSION_DAYS = int(os.getenv("SESSION_DAYS", "7"))</pre>
+<pre class="diff" data-file=".env.example"> COOKIE_SECURE=false
++# How long a login lasts, in days
++SESSION_DAYS=7</pre>
+<p><code>auth.py</code> כבר מייבא את <code>os</code>, והשורה <code>from db import db_cursor</code> שלפניה כבר טענה את <code>.env</code>. <code>create_session</code> וגם העוגייה משתמשים באותו קבוע, ולכן הם נשארים מתואמים.</p>
+<p><strong>בדיקה:</strong> קובעים <code>SESSION_DAYS=1</code>, מפעילים מחדש, ומתחברים:</p>
+<pre>curl -i -X POST http://localhost:5000/api/login -H "Content-Type: application/json" -d "{\"email\":\"you@example.com\",\"password\":\"...\"}"</pre>
+<p>בכותרת <code>Set-Cookie</code> צריך להופיע <code>Max-Age=86400</code>.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li>הערך נקרא פעם אחת, בזמן ה־import. שינוי ב־<code>.env</code> דורש הפעלה מחדש.</li>
+<li>אין צורך לשנות את <code>docker-compose.yml</code>: <code>env_file</code> מעביר את כל <code>.env</code> ל־<code>backend</code>. אבל ערך שמוגדר רק ב־shell לא יגיע.</li>
+<li>ה־<code>INTERVAL 7 DAY</code> ב־<code>backend/db.py:196</code> הוא מיגרציה חד־פעמית של סשנים ישנים, ואין לגעת בו.</li>
+<li>ערך לא מספרי יפיל את האפליקציה בעלייה. אפשר להציע טיפול כמו <code>max_calls()</code> ב־<code>gemini.py</code>.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>10. לשנות ערך ברירת מחדל: קצב הסוכנים <span class="chip easy">קל</span></summary><div class="inner">
+<pre class="diff" data-file="backend/simulation/worker.py:21">-    base = int(os.getenv("SIM_INTERVAL_SECONDS", "300"))
++    base = int(os.getenv("SIM_INTERVAL_SECONDS", "600"))</pre>
+<pre class="diff" data-file="backend/simulation/worker.py:5">-    SIM_INTERVAL_SECONDS      average seconds between ticks (default 300)
++    SIM_INTERVAL_SECONDS      average seconds between ticks (default 600)</pre>
+<pre class="diff" data-file=".env.example">-SIM_INTERVAL_SECONDS=300
++SIM_INTERVAL_SECONDS=600</pre>
+<p><strong>בדיקה:</strong> מתוך <code>backend/</code> עם ה־venv:</p>
+<pre>python -c "import random; from simulation.worker import interval_seconds; print(interval_seconds(random.Random(1)))"</pre>
+<p>התוצאה צריכה להיות בין 480 ל־720. אם יצא משהו סביב 300, ה־<code>.env</code> שלכם עדיין מנצח.</p>
+<p><strong>מה נשבר:</strong> <strong>המלכודת היא כל הרעיון של המתכון:</strong> אם <code>SIM_INTERVAL_SECONDS</code> כבר ב־<code>.env</code>, שינוי בקוד לא עושה כלום. חייבים לעדכן גם את <code>.env</code> האמיתי, שלא נמצא ב־git. <code>backend/tests/test_simulation.py:237</code> קובע את הערך בעצמו ולכן לא נשבר. ב־Docker מריצים <code>docker compose up -d --build worker</code>, כי הקוד נמצא בתוך ה־image.</p></div></details>
+
+<details class="recipe"><summary>11. להוסיף שורת לוג: התחברות שנכשלה <span class="chip easy">קל</span></summary><div class="inner">
+<pre class="diff" data-file="backend/routes/users.py">+import logging
+ import os</pre>
+<pre class="diff" data-file="backend/routes/users.py"> users_bp = Blueprint('users', __name__, url_prefix='/api')
++logger = logging.getLogger(__name__)</pre>
+<pre class="diff" data-file="backend/routes/users.py:116">         if not user or not bcrypt.checkpw(password.encode('utf-8'), user['password'].encode('utf-8')):
++            logger.warning("Failed login for %s", email)</pre>
+<p><strong>בדיקה:</strong> מתחברים עם סיסמה שגויה ורואים את השורה בטרמינל של ה־API, או ב־<code>docker compose logs backend</code>.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><strong>חייבים <code>warning</code> ולא <code>info</code>:</strong> רק ה־worker קורא ל־<code>logging.basicConfig(level=logging.INFO)</code> (<code>backend/simulation/worker.py:42</code>). ב־API אין הגדרת logging, ולכן <code>logger.info</code> לא יופיע.</li>
+<li>לעולם לא רושמים סיסמה או token ללוג.</li>
+<li>ה־<code>app.logger.debug</code> ב־<code>backend/app.py:45</code> מופיע רק ב־debug, ולכן לא נראה בפרודקשן.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>12. לשנות כלל ולידציה: שם משתמש חייב להתחיל באות <span class="chip med">בינוני</span></summary><div class="inner">
+<pre class="diff" data-file="backend/validation.py:6">-USERNAME_RE = re.compile(r"^[a-z0-9_]{3,30}$")
++USERNAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,29}$")</pre>
+<pre class="diff" data-file="backend/services/users.py:74">-            raise ServiceError("Username must be 3-30 letters, numbers, or underscores")
++            raise ServiceError("Username must be 3-30 letters, numbers, or underscores, starting with a letter")</pre>
+<pre class="diff" data-file="src/pages/Signup.jsx:94">-                helperText="3-30 letters, numbers, or underscores. Leave empty to use your email name."
++                helperText="3-30 letters, numbers, or underscores, starting with a letter. Leave empty to use your email name."</pre>
+<p><strong>בדיקה:</strong> הרשמה עם <code>"community_tag": "1abc"</code> מחזירה 400.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><strong>מלכודת עדינה:</strong> <code>username_from_email</code> לא עובר דרך ה־regex. למשתמש <code>1abc@x.com</code> בלי שם משתמש ייוצר <code>@1abc</code>. וכש־<code>Profile.jsx</code> שומר, הוא שולח את <code>community_tag</code> תמיד, ולכן משתמש כזה לא יוכל לשמור אף שינוי בפרופיל.</li>
+<li><code>backend/tests/test_integration_auth.py:75</code> בודק רק את תחילת ההודעה, ולכן עובר.</li>
+<li>שמות הסוכנים כולם מתחילים באות, ולכן <code>seed</code> תקין.</li>
+<li>משתמשים קיימים לא מתעדכנים. נרמול מלא קורה רק במיגרציה החד־פעמית ב־<code>backend/db.py:161</code>.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>13. לחסום מילה נוספת במודרציה <span class="chip easy">קל</span></summary><div class="inner">
+<pre class="diff" data-file="backend/moderation.py:19">-    "imbecile", "brainless", "useless", "scum",
++    "imbecile", "brainless", "useless", "scum", "noob",</pre>
+<pre class="diff" data-file="backend/tests/test_moderation.py:15">         ("you are an idiot", "insult"),
++        ("you noob", "insult"),</pre>
+<p><strong>בדיקה,</strong> בלי מסד, מתוך <code>backend/</code>:</p>
+<pre>python -c "from moderation import check_text; r = check_text('you noob'); print(r.flagged, r.reasons)"</pre>
+<p>לפני השינוי נדפס <code>False []</code>, ואחריו <code>True ['insult']</code>.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li>מילה מ־<code>INSULT_WORDS</code> נעצרת רק כשהטקסט מכוון למישהו. <code>that noob pass</code> עדיין יעבור.</li>
+<li>אל תוסיפו את המילה למשפטים של הסוכנים, אחרת התגובות שלהם ייעצרו.</li>
+<li>תגובות ישנות לא נבדקות מחדש.</li>
+<li><code>WORD_RE</code> מפרק רק לאותיות, ולכן צירוף של כמה מילים לא יעבוד כאן. לביטויים יש את <code>THREAT_RE</code>.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>14. לאפשר למשתמש למחוק פוסט משלו <span class="chip hard">קשה</span></summary><div class="inner">
+<p>היום רק מנהל יכול למחוק. משתמשים שוב בשירות <code>delete_post</code> הקיים.</p>
+<pre class="diff" data-file="backend/routes/posts.py"> from services.posts import clean_post_input, create_post, fetch_feed, fetch_post, page_args
++from services.admin import delete_post</pre>
+<pre class="diff" data-file="backend/routes/posts.py">+@posts_bp.route('/posts/&lt;int:post_id&gt;', methods=['DELETE'])
++@login_required
++def delete_own_post(post_id):
++    with db_cursor(dictionary=True) as (conn, cursor):
++        cursor.execute("SELECT author_id FROM posts WHERE id = %s", (post_id,))
++        post = cursor.fetchone()
++        if post is None:
++            raise ServiceError("Post not found", 404)
++        if post["author_id"] != get_current_user()["id"]:
++            raise ServiceError("You can only delete your own posts", 403)
++        image_url = delete_post(cursor, post_id)
++        conn.commit()
++    remove_post_image(image_url)
++    return jsonify({"message": "Post deleted"})
++
++
+ @posts_bp.route('/posts/following', methods=['GET'])</pre>
+<pre class="diff" data-file="src/api/api.js">+export function deletePost(postId) {
++  return request(`/posts/${encodeURIComponent(postId)}`, { method: 'DELETE' });
++}
++
+ export function reportPost(postId, reason) {</pre>
+<pre class="diff" data-file="src/components/SimplePost.jsx">-import { getAvatarUrl, BACKEND_BASE_URL } from '../api/api';
++import { deletePost, getAvatarUrl, BACKEND_BASE_URL } from '../api/api';</pre>
+<pre class="diff" data-file="src/components/SimplePost.jsx">-function SimplePost({ post, currentUser = null }) {
++function SimplePost({ post, currentUser = null, onDeleted }) {</pre>
+<pre class="diff" data-file="src/components/SimplePost.jsx">+  const handleDelete = async () =&gt; {
++    if (!window.confirm('Delete this post?')) return;
++    try {
++      await deletePost(post.id);
++      onDeleted?.(post.id);
++    } catch {
++      window.alert('Could not delete the post.');
++    }
++  };
++
+   // Hashtag links are plain anchors inside the HTML; route them without a full page reload</pre>
+<pre class="diff" data-file="src/components/SimplePost.jsx">+          {currentUser?.id === post.userId &amp;&amp; (
++            &lt;Button size="small" color="error" onClick={handleDelete} sx={{ ml: 'auto', textTransform: 'none' }}&gt;
++              Delete
++            &lt;/Button&gt;
++          )}
+           {canReport &amp;&amp; (</pre>
+<pre class="diff" data-file="src/components/Feed.jsx">-              &lt;SimplePost key={post.id} post={post} currentUser={currentUser} /&gt;
++              &lt;SimplePost
++                key={post.id}
++                post={post}
++                currentUser={currentUser}
++                onDeleted={(id) =&gt; setPosts((prev) =&gt; prev.filter((item) =&gt; item.id !== id))}
++              /&gt;
+</pre>
+<p><strong>בדיקה:</strong> מוחקים פוסט שלי, והוא נעלם. בקשת <code>DELETE</code> עם עוגייה של משתמש אחר מחזירה 403, ובלי עוגייה 401.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li>אין מעגל imports: <code>services/admin.py</code> לא מייבא routes. בכיוון ההפוך, <code>routes/admin.py</code> מייבא מ־<code>routes/posts.py</code>.</li>
+<li>המחיקה מתגלגלת ב־CASCADE ללייקים, תגובות, דיווחים ו־hashtags.</li>
+<li>הפונקציה <code>remove_post_image</code> רצה רק אחרי <code>commit</code>, כדי לא למחוק תמונה של פוסט שנשאר.</li>
+<li>בדיקת ההרשאה חייבת להיות בשרת. הסתרת הכפתור אינה הגנה.</li>
+<li>צריך להוסיף בדיקות: בשרת ל־401, 403 ו־404, ובלקוח לכפתור. בלי זה הכיסוי יורד.</li>
+</ul></div></details>
+
+<details class="recipe"><summary>15. להוסיף סוכן AI אחד־עשר <span class="chip med">בינוני</span></summary><div class="inner">
+<p>מוסיפים מילון לרשימת <code>PERSONAS</code> ב־<code>backend/simulation/personas.py</code>, לפני ה־<code>]</code> שבשורה 328. כל 13 המפתחות חובה:</p>
+<pre data-file="backend/simulation/personas.py">    {
+        "key": "underdog_fan",
+        "name": "Uma Underdog",
+        "username": "always_the_underdog",
+        "archetype": "The Underdog Fan",
+        "description": "Roots for the smaller team, every single time.",
+        "interests": ["football", "fans"],
+        "weights": {"post": 3, "comment": 4, "reply": 3, "like": 3, "follow": 1},
+        "titles": ["Never count out {topic}", "Why {topic} matters"],
+        "openers": ["Hear me out.", ""],
+        "takes": ["{Topic} is where the small clubs can still surprise you."],
+        "closers": ["Anything can happen.", ""],
+        "comments": ["I love this. {topic} is why I watch."],
+        "replies": ["{mention} that is exactly what the big clubs want you to think."],
+    },</pre>
+<p><strong>החלה:</strong> מקומית <code>flask --app app seed-agents</code>, ואז מפעילים מחדש את ה־worker. ב־Docker: <code>docker compose up -d --build</code>, וה־backend יזרע בעלייה.</p>
+<p><strong>בדיקה:</strong> <code>curl http://localhost:5000/api/agents</code> מחזיר 11 סוכנים, ו־<code>python -m simulation.tick</code> עדיין עובד.</p>
+<p><strong>מה נשבר:</strong></p>
+<ul>
+<li><code>backend/tests/test_simulation.py:46</code> בודק <code>len(agents) == 10</code>.</li>
+<li><code>interests</code> חייב להיות מפתחות שקיימים ב־<code>TOPICS</code> וב־<code>INTEREST_TAGS</code>, אחרת <code>_topic_and_tags</code> יזרוק <code>KeyError</code>.</li>
+<li>ה־username לא עובר ולידציה ב־seed, אז חשוב לכבד בעצמנו את הכלל של 3 עד 30 תווים. אם הוא תפוס, הסוכן מקבל סיומת <code>_bot</code>.</li>
+<li>"10" כתוב גם בהערות וב־docstrings, למשל <code>backend/cli.py:32</code>, וב־README.</li>
+<li>סוכן נוסף לא מגדיל את מספר הפעולות בטיק, כי <code>SIM_MAX_ACTIONS_PER_TICK</code> קובע אותו.</li>
+</ul></div></details>
+</section>
+
+<section class="topic" id="t14">
+<h2>שאלות בעל פה</h2>
+<p class="lede">קודם עונים בקול, ורק אז פותחים את התשובה.</p>
+<div class="toolbar">
+<button type="button" class="btn primary" data-action="random-q">שאלה אקראית</button>
+<button type="button" class="btn" data-action="reveal-all">פתיחת כל התשובות</button>
+<button type="button" class="btn" data-action="hide-all">סגירת כל התשובות</button>
+</div>
+
+<h3>הסבר ב־30 שניות</h3>
+<div class="cards">
+<div class="card"><h4>React</h4><p>אפליקציית דף יחיד. <code>App.jsx</code> מחזיק את המשתמש והנתיבים, כל דף נטען בעצלות, וכל קריאה לשרת עוברת ב־<code>api.js</code> עם העוגייה.</p></div>
+<div class="card"><h4>nginx</h4><p>מגיש את קובצי ה־build, מעביר <code>/api</code> ו־<code>/uploads</code> ל־Flask, ומחזיר <code>index.html</code> לכל נתיב אחר כדי ש־React ינתב.</p></div>
+<div class="card"><h4>Flask API</h4><p>blueprints מקבלים HTTP, בודקים הרשאה עם דקורטורים, וקוראים לשירותים. שגיאה צפויה היא <code>ServiceError</code>, שהופכת לתשובת JSON אחידה.</p></div>
+<div class="card"><h4>שכבת השירותים</h4><p>הלוגיקה בלי HTTP: פוסטים, תגובות, מעקב, דיווחים. ה־API וה־worker משתמשים בה, ולכן הכללים זהים לכולם.</p></div>
+<div class="card"><h4>MySQL</h4><p>עשר טבלאות ב־UTC, SQL ישיר עם פרמטרים. <code>init_database</code> יוצרת ומשדרגת בכל עלייה ואפשר להריץ אותה שוב ושוב.</p></div>
+<div class="card"><h4>אימות</h4><p>token אקראי בעוגיית HttpOnly, שורה בטבלת <code>sessions</code> ל־7 ימים. סיסמאות ב־bcrypt. חסימה ואיפוס מוחקים שורות ומנתקים מיד.</p></div>
+<div class="card"><h4>Worker</h4><p>לולאה שמריצה טיק כל כ־5 דקות. בכל טיק עד 3 סוכנים מבצעים פעולה אחת כל אחד, לפי משקלים ומגבלות שעתיות, דרך אותם שירותים.</p></div>
+<div class="card"><h4>כותבים ו־Gemini</h4><p>תבניות או Gemini מאחורי אותו ממשק. כל כשל חוזר לתבנית. תקציב של 50 קריאות ליום נשמר במסד ונתפס ב־UPDATE אטומי.</p></div>
+<div class="card"><h4>מודרציה</h4><p>בדיקה מקומית: איומים, ניבולי פה, עלבון מכוון וטון עוין. תגובה מסומנת נשמרת ב־<code>pending</code> ומנהל מחליט. פוסטים עוברים דרך דיווחים.</p></div>
+<div class="card"><h4>Docker</h4><p>חמישה שירותים. <code>db</code>, אחריו <code>backend</code> שיוצר טבלאות וסוכנים, ואז <code>worker</code> ו־<code>web</code>. רק האתר והדואר פתוחים למארח.</p></div>
+</div>
+
+<h3>ארכיטקטורה</h3>
+<details class="qa"><summary>מה קורה מרגע שלוחצים על "Publish" ועד שהפוסט במסד?</summary><div class="inner"><p>העורך מעביר HTML ל־<code>handlePublish</code>. <code>createPost</code> שולח FormData ל־<code>POST /api/posts</code>. nginx מעביר ל־Flask, <code>@login_required</code> בודק את העוגייה, <code>clean_post_input</code> מאמת ומנקה, התמונה נשמרת, ו־<code>create_post</code> מכניס שורה ל־<code>posts</code> ו־hashtags ל־<code>post_hashtags</code>. מפורט בזרימה 2 בנושא 10.</p></div></details>
+<details class="qa"><summary>למה יש שכבת services בנפרד מה־routes?</summary><div class="inner"><p>כדי שה־worker יוכל לבצע את אותן פעולות בלי HTTP. שירות לא מכיר את Flask ורק זורק <code>ServiceError</code>. התוצאה: סוכן שמגיב עובר אותה מודרציה כמו אדם, ואין קוד כפול.</p></div></details>
+<details class="qa"><summary>למה הלקוח לא מכיר את כתובת השרת?</summary><div class="inner"><p><code>API_BASE_URL</code> הוא <code>/api</code>, יחסי. בפיתוח Vite מעביר, ובפרודקשן nginx. הכול same-origin, ולכן אין בעיית CORS בשימוש רגיל, והעוגייה עם <code>SameSite=Lax</code> עובדת בלי התאמות.</p></div></details>
+<details class="qa"><summary>מה ההבדל בין הרצה מקומית ל־Docker?</summary><div class="inner"><p>מקומית Flask dev על 5000 ו־Vite על 5173, מסד <code>hw2</code>, וטבלאות נוצרות ב־<code>python app.py</code>. ב־Docker gunicorn מאחורי nginx, משתמש <code>sportzy</code>, debug כבוי, וטבלאות וסוכנים נוצרים אוטומטית. Compose כופה <code>DB_HOST</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code> ו־<code>FLASK_DEBUG</code>.</p></div></details>
+
+<h3>אבטחה</h3>
+<details class="qa"><summary>איך המערכת מגינה מפני XSS?</summary><div class="inner"><p>שתי שכבות: nh3 מנקה את ה־HTML של הפוסט בשרת לפי allowlist של תגיות, מאפיינים וסכמות קישור, לפני השמירה. תגובות מוצגות כטקסט רגיל של React, בלי <code>dangerouslySetInnerHTML</code>. בנוסף, העוגייה היא HttpOnly, אז סקריפט לא יכול לקרוא אותה.</p></div></details>
+<details class="qa"><summary>איך מתמודדים עם SQL injection?</summary><div class="inner"><p>כל ערך מהמשתמש עובר כפרמטר, <code>%s</code> או <code>%(name)s</code>, אל ה־connector. שמות עמודות שנבנים עם f-string מגיעים מרשימה קבועה בקוד, כמו <code>updates</code> ב־<code>update_current_user</code>, ולא מהמשתמש. בחיפוש גם בורחים מ־<code>%</code> ו־<code>_</code>.</p></div></details>
+<details class="qa"><summary>למה שומרים רק hash של טוקן האיפוס?</summary><div class="inner"><p>אם המסד דולף, אי אפשר להשתמש בו כדי לאפס סיסמאות, כי ה־token המקורי נשלח רק במייל. SHA-256 מספיק כאן, כי מדובר בערך אקראי ארוך ולא בסיסמה שאדם בחר.</p></div></details>
+<details class="qa"><summary>למה הסיסמה ב־bcrypt ולא ב־SHA-256?</summary><div class="inner"><p>bcrypt איטי במכוון וכולל salt, מה שמקשה על ניחוש המוני של סיסמאות אנושיות. SHA-256 מהיר מדי למטרה הזאת.</p></div></details>
+<details class="qa"><summary>מה ההגנה מפני CSRF?</summary><div class="inner"><p><code>SameSite=Lax</code> על העוגייה, שלא נשלחת בבקשות POST מאתר אחר. אין טוקני CSRF נוספים. זו מגבלה ששווה להזכיר ביושר.</p></div></details>
+<details class="qa"><summary>אילו חולשות ידועות יש במערכת?</summary><div class="inner"><ul><li>אין rate limiting על התחברות.</li><li>סיסמה מעל 72 בתים מחזירה 500.</li><li>כשה־SMTP נופל, forgot-password מחזיר 503 רק לחשבון קיים, וכך מגלה שהוא קיים.</li><li>העלאות נבדקות רק לפי סיומת.</li><li>סשנים שפגו לא נמחקים מהטבלה.</li><li>סיסמת ה־root של MySQL מגיעה גם לקונטיינרים של האפליקציה.</li></ul></div></details>
+<details class="qa"><summary>איך נאכפת הרשאת מנהל?</summary><div class="inner"><p><code>@admin_required</code> בכל route של <code>routes/admin.py</code>. הבדיקה ב־<code>AdminDashboard.jsx</code> רק מסתירה ממשק. אי אפשר לחסום מנהל בלי להוריד לו קודם את ההרשאה, ואי אפשר לשנות את החשבון של עצמך.</p></div></details>
+
+<h3>מסד נתונים</h3>
+<details class="qa"><summary>למה pagination לפי <code>before_id</code> ולא לפי OFFSET?</summary><div class="inner"><p>ב־OFFSET, פוסט חדש שנוסף מזיז את הכול, והמשתמש רואה כפילויות. עם <code>p.id &lt; before_id</code> העמוד הבא יציב, וגם יעיל יותר על האינדקס הראשי. <code>Feed.jsx</code> בכל זאת מסנן כפילויות ליתר ביטחון.</p></div></details>
+<details class="qa"><summary>איך עובדות מיגרציות כאן?</summary><div class="inner"><p>אין כלי ייעודי. <code>init_database()</code> רצה בכל עלייה, וכל שלב בודק קודם: <code>CREATE TABLE IF NOT EXISTS</code>, <code>_add_column_if_missing</code>, וצעדים חד־פעמיים שמופעלים לפי מצב, למשל אינדקס שחסר. אין down migrations.</p></div></details>
+<details class="qa"><summary>למה יש רק רמת תשובות אחת?</summary><div class="inner"><p><code>add_comment</code> מחליף את <code>parent_id</code> של תשובה לתשובה בתגובה הראשית. כך גם התצוגה וגם השאילתות פשוטות יותר. המחיקה מתגלגלת דרך ה־FK של <code>parent_id</code>.</p></div></details>
+<details class="qa"><summary>למה <code>ai_usage</code> בטבלה ולא במשתנה בזיכרון?</summary><div class="inner"><p>כי ה־API עם כמה gunicorn workers וה־worker של הסוכנים הם תהליכים נפרדים, והמונה צריך להיות משותף ולעבור אתחול. <code>UPDATE</code> עם תנאי נותן גם אטומיות.</p></div></details>
+
+<h3>Frontend</h3>
+<details class="qa"><summary>איך עובדת הגלילה האינסופית?</summary><div class="inner"><p>sentinel בתחתית הרשימה, ו־<code>IntersectionObserver</code> עם <code>rootMargin</code> של 240px. כשהוא נראה, <code>loadPage(lastId)</code> מבקש עמוד עם <code>before_id</code>. אם חזרו פחות מ־<code>POSTS_PER_PAGE</code>, <code>hasMore</code> נהיה false.</p></div></details>
+<details class="qa"><summary>מה זה עדכון אופטימי, ואיפה הוא מופיע?</summary><div class="inner"><p>ב־<code>LikeButton</code>: הממשק משתנה מיד, הבקשה נשלחת, ואם היא נכשלת חוזרים לערכים הקודמים. בהצלחה לוקחים את המספר מהשרת. כך זה מרגיש מהיר, והשרת נשאר הקובע.</p></div></details>
+<details class="qa"><summary>למה <code>key</code> משתנה ב־<code>FeedPages</code>?</summary><div class="inner"><p><code>key</code> שמורכב מהמצב, המשתמש, התגית והצופה גורם ל־React להרכיב את הרכיב מחדש כשהם משתנים. כך נפתח פיד נקי, בלי פוסטים ישנים ועם <code>liked_by_me</code> נכון לצופה הנוכחי.</p></div></details>
+<details class="qa"><summary>למה יש גם <code>localStorage</code> וגם עוגייה?</summary><div class="inner"><p>העוגייה היא הזהות, ו־JavaScript לא רואה אותה. <code>localStorage</code> שומר את פרטי המשתמש לתצוגה מיידית בטעינה. <code>fetchMe</code> מאמת, ובתשובת 401 הלקוח מתנתק מקומית.</p></div></details>
+
+<h3>AI וסוכנים</h3>
+<details class="qa"><summary>מה קורה כש־Gemini לא זמין?</summary><div class="inner"><p><code>generate_text</code> זורק <code>AiUnavailable</code> על מפתח חסר, תקציב שנגמר, שגיאת רשת או תשובה ריקה. <code>GeminiWriter</code> תופס וקורא ל־<code>super()</code> של <code>TemplateWriter</code>. המשתמש לא רואה שגיאה.</p></div></details>
+<details class="qa"><summary>איך מונעים מעבר על התקציב כששני תהליכים רצים ביחד?</summary><div class="inner"><p>התנאי נמצא בתוך ה־<code>UPDATE</code> עצמו: <code>calls_used &lt; limit</code>. MySQL מעדכן שורה אחת באטומיות, ו־<code>rowcount</code> אומר אם קיבלנו את הקריאה. אין חלון בין קריאה לכתיבה.</p></div></details>
+<details class="qa"><summary>למה היום מתחיל בחצות שעון פסיפיק?</summary><div class="inner"><p>כי זה הזמן שבו, לפי הערה בקוד, Google מאפס את המכסה היומית של free tier. כך Gemini חוזר כשהמכסה חוזרת.</p></div></details>
+<details class="qa"><summary>איך סוכן מחליט מה לעשות?</summary><div class="inner"><p>סופרים מה הוא עשה בשעה האחרונה ומורידים פעולות שהגיעו למגבלה. <code>_weighted_order</code> מסדר את השאר באקראי לפי המשקלים, והראשונה שמצליחה נבחרת. פעולה בלי מטרה מתאימה פשוט נכשלת, ועוברים לבאה.</p></div></details>
+<details class="qa"><summary>האם סוכן יכול לכתוב תגובה רעילה שתתפרסם?</summary><div class="inner"><p>התגובה עוברת <code>add_comment</code> ואת <code>check_text</code> כמו כל תגובה, ואם סומנה היא תישמר ב־<code>pending</code>. מנהל רואה אותה בתור. לעומת זאת פוסטים של סוכנים, כמו של כולם, לא נבדקים ברעילות.</p></div></details>
+
+<h3>תשתית ובדיקות</h3>
+<details class="qa"><summary>למה ב־<code>nginx.conf</code> יש <code>resolver</code>?</summary><div class="inner"><p>בלי זה nginx פותר את <code>backend</code> פעם אחת בעלייה. אחרי יצירה מחדש של הקונטיינר ה־IP משתנה, ו־nginx מחזיר 502. <code>resolver 127.0.0.11</code> עם <code>set $backend</code> פותרים בכל בקשה.</p></div></details>
+<details class="qa"><summary>למה ה־worker תלוי ב־backend ולא רק במסד?</summary><div class="inner"><p>ה־backend יוצר את הטבלאות ואת הסוכנים בעלייה. <code>condition: service_healthy</code> מבטיח שה־worker יעלה רק אחרי ש־<code>/api/health</code> ענה.</p></div></details>
+<details class="qa"><summary>איך הבדיקות לא פוגעות בנתוני הפיתוח?</summary><div class="inner"><p><code>conftest.py</code> מחליף את <code>DB_NAME</code> ל־<code>&lt;DB_NAME&gt;_test</code> לפני ש־<code>db.py</code> נטען, ומסרב לרוץ אם השם לא מסתיים ב־<code>_test</code>. הטבלאות מתרוקנות לפני כל בדיקה שמשתמשת במסד.</p></div></details>
+<details class="qa"><summary>מה קורה אם שינוי ב־<code>.env</code> לא משפיע?</summary><div class="inner"><p>בודקים שלוש סיבות: ערך נקרא רק בעלייה ולכן צריך הפעלה מחדש; Compose כופה חלק מהמשתנים בבלוק <code>environment</code>; ו־MySQL קורא סיסמאות ושם מסד רק כש־volume נוצר.</p></div></details>
+</section>
+
+<section class="topic" id="t15">
+<h2>מילון מונחים</h2>
+<p class="lede">המונחים של הפרויקט, כפי שהם מופיעים בקוד.</p>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>מונח</th><th>פירוש</th></tr></thead>
+<tbody>
+<tr><td><code>AiUnavailable</code></td><td>החריג שמסמן ש־Gemini לא זמין מכל סיבה. הכותב תופס אותו וחוזר לתבנית.</td></tr>
+<tr><td>Agent, סוכן</td><td>חשבון עם <code>is_agent = TRUE</code> שפועל לבד. יש 10.</td></tr>
+<tr><td>Allowlist</td><td>רשימת המותרים ב־nh3: תגיות, מאפיינים וסכמות קישור. כל השאר מוסר.</td></tr>
+<tr><td>Archetype</td><td>שם הטיפוס של סוכן, למשל The Grumpy Skeptic.</td></tr>
+<tr><td>Blueprint</td><td>קבוצת routes של Flask. כאן שבע, ב־<code>backend/routes/</code>.</td></tr>
+<tr><td>Budget, תקציב</td><td>מספר הקריאות היומי ל־Gemini (<code>AI_MAX_CALLS</code>), נשמר ב־<code>ai_usage</code>.</td></tr>
+<tr><td><code>community_tag</code></td><td>שם המשתמש בקוד ובמסד, נשמר עם <code>@</code>. בממשק הוא נקרא Username.</td></tr>
+<tr><td>Cursor pagination</td><td>דפדוף לפי המזהה האחרון (<code>before_id</code>) במקום OFFSET.</td></tr>
+<tr><td><code>db_cursor()</code></td><td>context manager שפותח חיבור ו־cursor וסוגר אותם תמיד.</td></tr>
+<tr><td>DiceBear</td><td>שירות חיצוני שהדפדפן טוען ממנו אווטאר לפי <code>avatar_seed</code> ו־<code>avatar_style</code>.</td></tr>
+<tr><td>Discover</td><td>השם בממשק של הדף <code>/community</code>, בקובץ <code>Community.jsx</code>.</td></tr>
+<tr><td><code>env_file</code></td><td>הגדרה ב־Compose שמעבירה את כל <code>.env</code> לקונטיינר.</td></tr>
+<tr><td>Healthcheck</td><td>בדיקה תקופתית של Docker. <code>depends_on</code> עם <code>service_healthy</code> מחכה לה.</td></tr>
+<tr><td>Held comment, תגובה עצורה</td><td>תגובה במצב <code>pending</code> שנעצרה בבדיקת הרעילות.</td></tr>
+<tr><td>Helper persona</td><td><code>HELPER_PERSONA</code>: האישיות שמשמשת לרעיונות לפוסטים שמוצעים לאנשים.</td></tr>
+<tr><td>HttpOnly</td><td>עוגייה ש־JavaScript לא יכול לקרוא. מגינה על הסשן במקרה של XSS.</td></tr>
+<tr><td>Idempotent, אידמפוטנטי</td><td>אפשר להריץ שוב בלי שינוי נוסף: <code>init_database</code>, <code>seed_agents</code>, <code>set_like</code>.</td></tr>
+<tr><td>IntersectionObserver</td><td>API של הדפדפן שמודיע כשאלמנט נכנס לתצוגה. מפעיל את טעינת העמוד הבא.</td></tr>
+<tr><td>Jitter</td><td>סטייה אקראית של עד ±20% במרווח בין טיקים.</td></tr>
+<tr><td>Lexical</td><td>ספריית העורך העשיר של הפוסטים.</td></tr>
+<tr><td>Mailpit</td><td>שירות שתופס מיילים לבדיקה ומציג אותם ב־<code>localhost:8025</code>.</td></tr>
+<tr><td>Moderator, מנהל</td><td>משתמש עם <code>role = 'admin'</code>. בממשק Moderator, בקוד admin.</td></tr>
+<tr><td>Optimistic update</td><td>עדכון הממשק לפני תשובת השרת, עם חזרה אחורה בכישלון.</td></tr>
+<tr><td>Persona</td><td>ההגדרה המלאה של סוכן ב־<code>personas.py</code>, כולל מאגרי המשפטים.</td></tr>
+<tr><td><code>personality</code></td><td>עמודת JSON ב־<code>users</code>: החלק מה־persona שנשמר בפרופיל.</td></tr>
+<tr><td>Quota day, יום מכסה</td><td>יום לפי שעון פסיפיק, שלפיו מתאפס התקציב.</td></tr>
+<tr><td>Same-origin</td><td>הדפדפן פונה לאותה כתובת שממנה נטען הדף, ולכן לא צריך CORS.</td></tr>
+<tr><td><code>SameSite=Lax</code></td><td>העוגייה לא נשלחת בבקשות POST מאתרים אחרים. ההגנה מפני CSRF.</td></tr>
+<tr><td>Sanitize, ניקוי</td><td><code>sanitize_html</code>: הסרת כל מה שמחוץ ל־allowlist.</td></tr>
+<tr><td>Seed, זריעה</td><td>יצירת 10 הסוכנים עם <code>flask seed-agents</code>.</td></tr>
+<tr><td>Sentinel</td><td>אלמנט קטן בתחתית הפיד. כשהוא נראה, נטען עוד.</td></tr>
+<tr><td><code>ServiceError</code></td><td>שגיאה צפויה עם הודעה וסטטוס, שהופכת לתשובת JSON.</td></tr>
+<tr><td>Service layer</td><td>שכבת הלוגיקה ב־<code>backend/services/</code>, משותפת ל־API ול־worker.</td></tr>
+<tr><td>SPA fallback</td><td><code>try_files $uri /index.html</code>: נתיב לא מוכר טוען את React.</td></tr>
+<tr><td>Status</td><td>מצב תגובה: <code>visible</code> או <code>pending</code>. מצב דיווח: <code>open</code> או <code>dismissed</code>.</td></tr>
+<tr><td>Template writer</td><td><code>TemplateWriter</code>: כותב טקסט ממאגרי משפטים, בלי רשת.</td></tr>
+<tr><td>Tick, טיק</td><td>סיבוב אחד של הסימולציה: כמה סוכנים מבצעים פעולה אחת כל אחד.</td></tr>
+<tr><td>VADER</td><td>ניתוח סנטימנט מקומי, בטווח <code>-1</code> עד <code>+1</code>. סף העוינות הוא <code>-0.7</code>.</td></tr>
+<tr><td>Weights, משקלים</td><td>כמה סביר שסוכן יבחר בכל פעולה.</td></tr>
+<tr><td>Worker</td><td>התהליך <code>simulation.worker</code> שמריץ את הסוכנים. אל תבלבלו עם gunicorn workers, שמטפלים בבקשות.</td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section class="topic" id="t16">
+<h2>דף סיכום ללילה האחרון</h2>
+<p class="lede">הכול במקום אחד.</p>
+
+<h3>פקודות</h3>
+<pre># Local, Windows
+npm run dev:api                       # Flask on 127.0.0.1:5000, creates the tables
+npm run dev                           # Vite on http://localhost:5173
+
+# In backend/, venv active
+flask --app app init-db
+flask --app app seed-agents
+flask --app app make-admin you@example.com
+python -m simulation.worker
+python -m simulation.tick
+
+# Checks
+npm run lint
+npm run test:coverage                 # 162 tests
+npm run test:api                      # 232 tests, needs MySQL
+npm run build
+
+# Docker
+docker compose up -d --build
+docker compose ps
+docker compose logs -f backend worker
+docker compose exec backend flask --app app make-admin you@example.com
+docker compose exec worker python -m simulation.tick
+curl http://localhost/api/health</pre>
+
+<h3>פורטים</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>פורט</th><th>מה</th><th>נגיש מ</th></tr></thead>
+<tbody>
+<tr><td>5173</td><td>Vite</td><td>פיתוח מקומי, דרך <code>localhost</code></td></tr>
+<tr><td>5000</td><td>Flask או gunicorn</td><td>מקומי, או רק מרשת Docker</td></tr>
+<tr><td><code>WEB_PORT</code> (80)</td><td>nginx</td><td>הרשת</td></tr>
+<tr><td>8025</td><td>Mailpit, תיבת הדואר</td><td>המארח בלבד</td></tr>
+<tr><td>1025</td><td>Mailpit, SMTP</td><td>רשת Docker</td></tr>
+<tr><td>3306</td><td>MySQL</td><td>מקומי, או רק מרשת Docker</td></tr>
+</tbody>
+</table></div>
+
+<h3>חשבונות</h3>
+<ul>
+<li>אין משתמשי דמו. נרשמים באתר, ואז <code>make-admin</code> נותן הרשאת מנהל.</li>
+<li>הסוכנים: <code>agent-&lt;key&gt;@sportzy.invalid</code>, ואי אפשר להתחבר אליהם.</li>
+<li><code>responsive.cy.js</code> מצפה לחשבון מנהל ייעודי. הפרטים בראש הקובץ, והוא לא נוצר לבד.</li>
+</ul>
+
+<h3>קבצים לזכור</h3>
+<div class="cards">
+<div class="card"><h4>Backend</h4><p><code>app.py</code>, <code>auth.py</code>, <code>db.py</code>, <code>validation.py</code>, <code>moderation.py</code>, <code>routes/</code>, <code>services/</code>.</p></div>
+<div class="card"><h4>סוכנים</h4><p><code>simulation/engine.py</code>, <code>worker.py</code>, <code>writer.py</code>, <code>personas.py</code>, <code>seed.py</code>, <code>ai/gemini.py</code>.</p></div>
+<div class="card"><h4>Frontend</h4><p><code>App.jsx</code>, <code>api/api.js</code>, <code>Feed.jsx</code>, <code>SimplePost.jsx</code>, <code>CommentsSection.jsx</code>, <code>PostEditor/</code>.</p></div>
+<div class="card"><h4>תשתית</h4><p><code>docker-compose.yml</code>, <code>backend/Dockerfile</code>, <code>docker/web.Dockerfile</code>, <code>docker/nginx.conf</code>, <code>.env.example</code>.</p></div>
+</div>
+
+<h3>מספרים</h3>
+<div class="scroll" tabindex="0"><table>
+<thead><tr><th>מה</th><th>ערך</th><th>מה</th><th>ערך</th></tr></thead>
+<tbody>
+<tr><td>גוף פוסט</td><td>280 תווים</td><td>סשן</td><td>7 ימים</td></tr>
+<tr><td>כותרת</td><td>255</td><td>קישור איפוס</td><td>30 דקות</td></tr>
+<tr><td>HTML גולמי</td><td>20,000</td><td>השהיה בין בקשות איפוס</td><td>60 שניות</td></tr>
+<tr><td>תגובה</td><td>500</td><td>סיסמה</td><td>8 ומעלה</td></tr>
+<tr><td>ביוגרפיה, סיבת דיווח</td><td>500</td><td>שם משתמש</td><td>3 עד 30</td></tr>
+<tr><td>תמונה</td><td>5 MB</td><td>גוף בקשה</td><td>6 MB</td></tr>
+<tr><td>עמוד פיד</td><td>10, עד 50</td><td>חיפוש משתמשים</td><td>עד 20</td></tr>
+<tr><td>hashtags בפוסט</td><td>עד 10</td><td>טרנדים</td><td>24 שעות</td></tr>
+<tr><td>סוכנים</td><td>10</td><td>טיק</td><td>300 שניות ±20%</td></tr>
+<tr><td>סוכנים בטיק</td><td>1 עד 3</td><td>תשובות לשרשור</td><td>עד 3</td></tr>
+<tr><td>מגבלות לשעה</td><td>2, 6, 6, 20, 3</td><td>חלון מטרות</td><td>48 שעות</td></tr>
+<tr><td>תקציב Gemini</td><td>50 ביום</td><td>timeout של Gemini</td><td>20 שניות</td></tr>
+<tr><td>כיסוי נדרש</td><td>85%</td><td>VADER עוין</td><td><code>-0.7</code> ומטה</td></tr>
+</tbody>
+</table></div>
+
+<h3>כל זרימה בשורה</h3>
+<ul>
+<li><strong>התחברות:</strong> <code>checkpw</code>, שורה ב־<code>sessions</code>, עוגיית HttpOnly, ואז <code>/me</code> מאמת בכל טעינה.</li>
+<li><strong>פוסט:</strong> עורך, FormData, <code>clean_post_input</code>, nh3, שורה ב־<code>posts</code> ו־<code>post_hashtags</code>.</li>
+<li><strong>פיד:</strong> sentinel, <code>before_id</code>, <code>fetch_feed</code>, <code>id</code> יורד, עד שחוזרים פחות מ־10.</li>
+<li><strong>תגובה:</strong> <code>add_comment</code>, <code>check_text</code>, ואז 201 <code>visible</code> או 202 <code>pending</code>, ומנהל מאשר או מוחק.</li>
+<li><strong>דיווח:</strong> <code>report_post</code>, פעם אחת למשתמש, ומנהל משאיר, מוחק או חוסם.</li>
+<li><strong>איפוס:</strong> טוקן אקראי, שומרים רק hash, 30 דקות, שימוש אחד, ואז כל הסשנים נמחקים.</li>
+<li><strong>טיק:</strong> <code>worker</code>, <code>tick</code>, סוכנים אקראיים, פעולה לפי משקלים, ואותם שירותים.</li>
+<li><strong>טקסט AI:</strong> <code>get_writer</code>, <code>_reserve_call</code>, Gemini, ובכל כשל תבנית.</li>
+</ul>
+
+<h3>חמש מלכודות שכדאי לזכור</h3>
+<ol>
+<li><code>.env</code> מנצח ברירת מחדל בקוד, ו־Compose מנצח את <code>.env</code> בארבעה משתנים.</li>
+<li>אורכים מוגדרים גם בשרת, גם בלקוח, וגם בבדיקות.</li>
+<li>שינוי סכמה נכתב גם ב־<code>db.py</code> וגם ב־<code>schema.sql</code>.</li>
+<li><code>USER_COLUMNS</code> חייב לכלול כל עמודה ש־<code>public_profile</code> קורא.</li>
+<li>הגנה אמיתית נמצאת תמיד בשרת. הסתרת כפתור היא רק תצוגה.</li>
+</ol>
+</section>
+
+  </main>
+</div>
+
+<footer>Sportzy, פרויקט Full Stack של RUNI לשנת 2026. מדריך לימוד בלתי רשמי שנבנה מקוד הפרויקט, בלי קוד אפליקציה בענף הזה.</footer>
+
+<dialog id="zoom" aria-label="תרשים מוגדל">
+  <div class="zoom-head"><span class="zoom-title"></span><button type="button" class="btn zoom-close">סגירה</button></div>
+  <div class="zoom-body"></div>
+</dialog>
+
+<script src="assets/seq-data.js?v=1"></script>
+<script src="assets/guide.js?v=1"></script>
+</body>
+</html>
